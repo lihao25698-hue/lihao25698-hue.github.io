@@ -1,0 +1,1587 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>捏捏解压</title>
+    <style>
+      button {
+        min-height: 2.75rem;
+        touch-action: manipulation;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        color-scheme: light dark;
+        --bg: #ffeef4;
+        --bg-dot: rgba(255, 143, 171, 0.16);
+        --ink: #4a2b3a;
+        --ink-soft: #9a6b7d;
+        --card: rgba(255, 255, 255, 0.72);
+        --card-line: rgba(74, 43, 58, 0.08);
+        --accent: #ff6b97;
+        --accent-deep: #e84e7e;
+        --accent-soft: #ffc2d4;
+        --accent-ring: rgba(255, 107, 151, 0.3);
+        --track: rgba(74, 43, 58, 0.1);
+        --shadow: rgba(214, 90, 130, 0.28);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #241a22;
+          --bg-dot: rgba(255, 143, 171, 0.1);
+          --ink: #f7e3ec;
+          --ink-soft: #c49aac;
+          --card: rgba(255, 255, 255, 0.07);
+          --card-line: rgba(255, 255, 255, 0.1);
+          --track: rgba(255, 255, 255, 0.14);
+          --shadow: rgba(0, 0, 0, 0.45);
+        }
+      }
+
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; }
+      body {
+        font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        background: var(--bg);
+        background-image: radial-gradient(var(--bg-dot) 2.2px, transparent 2.3px);
+        background-size: 26px 26px;
+        color: var(--ink);
+        transition: background-color 0.5s ease;
+        min-height: 100vh;
+        min-height: 100dvh;
+        overflow-x: hidden;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+
+      .wrap {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 18px 18px 28px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+
+      h1 {
+        font-weight: 900;
+        font-size: clamp(30px, 8vw, 42px);
+        margin: 6px 0 0;
+        letter-spacing: 0.04em;
+        text-align: center;
+        line-height: 1.15;
+      }
+      h1 .hl { color: var(--accent-deep); }
+      .sub {
+        margin: 0;
+        color: var(--ink-soft);
+        font-size: 14px;
+        text-align: center;
+      }
+
+      /* ---- status bar ---- */
+      .status {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--card);
+        border: 1px solid var(--card-line);
+        border-radius: 20px;
+        padding: 12px 16px;
+      }
+      .stress { flex: 1; min-width: 0; }
+      .stress-label {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+      .stress-label .mood { color: var(--accent-deep); font-size: 14px; }
+      .track {
+        height: 14px;
+        border-radius: 999px;
+        background: var(--track);
+        overflow: hidden;
+      }
+      .fill {
+        height: 100%;
+        width: 100%;
+        border-radius: 999px;
+        background: #ff8fab;
+        background: linear-gradient(90deg, var(--accent-soft), var(--accent));
+        transition: width 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
+      }
+      .count-chip {
+        text-align: center;
+        flex: none;
+        padding-left: 12px;
+        border-left: 1px dashed var(--card-line);
+      }
+      .count-chip .num {
+        font-weight: 900;
+        font-size: 28px;
+        line-height: 1;
+        color: var(--accent-deep);
+        display: block;
+      }
+      .count-chip .cap { font-size: 11px; color: var(--ink-soft); font-weight: 700; }
+
+      /* ---- mode tabs ---- */
+      .tabs {
+        display: flex;
+        gap: 6px;
+        background: var(--card);
+        border: 1px solid var(--card-line);
+        border-radius: 999px;
+        padding: 5px;
+      }
+      .tabs button {
+        border: 0;
+        background: transparent;
+        color: var(--ink-soft);
+        font: inherit;
+        font-weight: 900;
+        font-size: 15px;
+        padding: 8px 17px;
+        white-space: nowrap;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.25s, color 0.25s, transform 0.15s;
+      }
+      .tabs button:active { transform: scale(0.94); }
+      .tabs button[aria-selected="true"] {
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 6px 16px var(--shadow);
+      }
+
+      /* ---- stage ---- */
+      .stage {
+        position: relative;
+        width: min(94vw, 460px);
+        height: min(94vw, 460px);
+        touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+        cursor: grab;
+        outline: none;
+        border-radius: 32px;
+      }
+      .stage:active { cursor: grabbing; }
+      .stage:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+      .stage svg { width: 100%; height: 100%; display: block; overflow: visible; }
+      .hint {
+        position: absolute;
+        left: 0; right: 0; bottom: 2px;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink-soft);
+        pointer-events: none;
+        transition: opacity 0.4s;
+      }
+      .particle {
+        position: absolute;
+        pointer-events: none;
+        font-weight: 900;
+        will-change: transform, opacity;
+        z-index: 5;
+      }
+      .float-word {
+        position: absolute;
+        pointer-events: none;
+        font-weight: 900;
+        color: var(--accent-deep);
+        text-shadow: 0 2px 0 rgba(255,255,255,0.7);
+        z-index: 6;
+        white-space: nowrap;
+        will-change: transform, opacity;
+      }
+
+      /* ---- challenge panel ---- */
+      .challenge {
+        width: min(94vw, 460px);
+        display: none;
+        background: var(--card);
+        border: 1px solid var(--card-line);
+        border-radius: 24px;
+        padding: 14px 18px 12px;
+        text-align: center;
+      }
+      .challenge.on { display: block; }
+      .challenge .lv-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .lv-chip {
+        flex: none;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 900;
+        font-size: 13px;
+        padding: 4px 13px;
+        border-radius: 999px;
+        box-shadow: 0 5px 14px var(--shadow);
+      }
+      .lv-dots { display: flex; gap: 5px; flex: 1; justify-content: center; }
+      .lv-dots i {
+        width: 9px; height: 9px;
+        border-radius: 50%;
+        background: var(--track);
+        transition: background 0.3s, transform 0.3s;
+      }
+      .lv-dots i.done { background: var(--accent); }
+      .lv-dots i.now { background: var(--accent); transform: scale(1.45); box-shadow: 0 0 0 3px var(--accent-ring); }
+      .skip-btn {
+        flex: none;
+        border: 0;
+        background: transparent;
+        color: var(--ink-soft);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        padding: 4px 2px;
+        min-height: 2rem;
+      }
+      .skip-btn:active { transform: scale(0.92); }
+      .challenge .task {
+        font-weight: 900;
+        font-size: clamp(21px, 5.6vw, 26px);
+        line-height: 1.3;
+        margin: 8px 0 2px;
+      }
+      .challenge .task .hl { color: var(--accent-deep); }
+      .challenge .task-sub {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink-soft);
+        min-height: 1.2em;
+      }
+      .challenge .task.pop { animation: taskPop 0.45s cubic-bezier(0.34, 1.6, 0.64, 1); }
+      @keyframes taskPop {
+        0% { transform: scale(0.82); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+      }
+
+      /* target ring(s) on the toy */
+      .target-ring {
+        position: absolute;
+        width: 19%;
+        height: 19%;
+        border: 3px dashed var(--accent-deep);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        z-index: 4;
+        display: none;
+        animation: ringPulse 1.15s ease-in-out infinite;
+      }
+      .target-ring::after {
+        content: "";
+        position: absolute;
+        left: 50%; top: 50%;
+        width: 9px; height: 9px;
+        border-radius: 50%;
+        background: var(--accent-deep);
+        transform: translate(-50%, -50%);
+      }
+      @keyframes ringPulse {
+        0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.95; }
+        50% { transform: translate(-50%, -50%) scale(1.16); opacity: 0.55; }
+      }
+
+      /* speech bubble: the toy talks back */
+      .speech {
+        position: absolute;
+        left: 50%;
+        top: 0;
+        transform: translate(-50%, -6px) scale(0.7);
+        transform-origin: 50% 100%;
+        background: #fff;
+        color: #4a2b3a;
+        font-weight: 900;
+        font-size: 16px;
+        padding: 10px 18px;
+        border-radius: 18px;
+        box-shadow: 0 10px 26px rgba(120, 50, 80, 0.25);
+        white-space: nowrap;
+        max-width: 94%;
+        z-index: 8;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.18s, transform 0.3s cubic-bezier(0.34, 1.7, 0.64, 1);
+      }
+      .speech::after {
+        content: "";
+        position: absolute;
+        left: 50%; bottom: -7px;
+        width: 16px; height: 16px;
+        background: #fff;
+        transform: translateX(-50%) rotate(45deg);
+        border-radius: 3px;
+      }
+      .speech.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      .speech.sajiao { animation: sajiaoWiggle 0.5s ease-in-out; }
+      @keyframes sajiaoWiggle {
+        0%, 100% { transform: translate(-50%, 0) scale(1) rotate(0deg); }
+        25% { transform: translate(-50%, 0) scale(1) rotate(-3.5deg); }
+        60% { transform: translate(-50%, 0) scale(1) rotate(3deg); }
+        85% { transform: translate(-50%, 0) scale(1) rotate(-1.5deg); }
+      }
+
+      /* ---- bubble wrap ---- */
+      .wrap-panel { width: min(94vw, 460px); display: none; }
+      .wrap-panel.on { display: block; }
+      .bubble-grid {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 10px;
+        padding: 18px;
+        background: var(--card);
+        border: 1px solid var(--card-line);
+        border-radius: 28px;
+        touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .bubble {
+        touch-action: none;
+        -webkit-touch-callout: none;
+        aspect-ratio: 1 / 1;
+        border-radius: 50%;
+        border: 0;
+        padding: 0;
+        min-height: 0;
+        cursor: pointer;
+        background:
+          radial-gradient(circle at 32% 28%, rgba(255,255,255,0.95) 0 18%, rgba(255,255,255,0.25) 42%, transparent 60%),
+          radial-gradient(circle at 50% 55%, #ffd9e6, #ff9fbe 78%, #f97ba4);
+        box-shadow:
+          inset 0 -6px 10px rgba(200, 60, 105, 0.35),
+          inset 0 4px 8px rgba(255,255,255,0.8),
+          0 5px 10px var(--shadow);
+        transition: transform 0.08s;
+      }
+      @media (prefers-color-scheme: dark) {
+        .bubble {
+          background:
+            radial-gradient(circle at 32% 28%, rgba(255,255,255,0.7) 0 18%, rgba(255,255,255,0.12) 42%, transparent 60%),
+            radial-gradient(circle at 50% 55%, #8a4a63, #6e3a50 78%, #59303f);
+        }
+      }
+      .bubble:active { transform: scale(0.9); }
+      .bubble.popped {
+        background: radial-gradient(circle at 50% 50%, rgba(120,70,90,0.16), rgba(120,70,90,0.05) 70%);
+        box-shadow: inset 0 3px 8px rgba(120, 70, 90, 0.28);
+        transform: scale(0.86);
+        cursor: default;
+      }
+      .wrap-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 12px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink-soft);
+      }
+
+      /* ---- controls ---- */
+      .controls {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+      .chars {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .char-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        border: 0;
+        background: transparent;
+        font: inherit;
+        cursor: pointer;
+        padding: 4px 2px;
+        color: var(--ink-soft);
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .char-btn .dot {
+        width: 46px; height: 46px;
+        border-radius: 50% 50% 48% 52% / 55% 55% 45% 45%;
+        position: relative;
+        box-shadow: inset 0 -6px 10px rgba(0,0,0,0.14), inset 0 5px 8px rgba(255,255,255,0.65), 0 5px 12px var(--shadow);
+        transition: transform 0.2s cubic-bezier(0.34, 1.8, 0.64, 1);
+      }
+      .char-btn .dot::after {
+        content: "";
+        position: absolute;
+        left: 50%; top: 56%;
+        width: 16px; height: 8px;
+        transform: translateX(-50%);
+        background:
+          radial-gradient(circle 2.6px at 3px 3px, rgba(60,30,45,0.85) 98%, transparent),
+          radial-gradient(circle 2.6px at 13px 3px, rgba(60,30,45,0.85) 98%, transparent);
+      }
+      .char-btn:hover .dot { transform: scale(1.1) rotate(-3deg); }
+      .char-btn[aria-pressed="true"] { color: var(--ink); }
+      .char-btn[aria-pressed="true"] .dot {
+        transform: scale(1.16);
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .row-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+      .pill-btn {
+        border: 1px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink);
+        font: inherit;
+        font-weight: 900;
+        font-size: 14px;
+        padding: 10px 20px;
+        border-radius: 999px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        transition: transform 0.15s, background 0.2s;
+      }
+      .pill-btn:active { transform: scale(0.93); }
+      .pill-btn svg { width: 18px; height: 18px; flex: none; }
+      .pill-btn.primary {
+        background: var(--accent);
+        border-color: transparent;
+        color: #fff;
+        box-shadow: 0 8px 20px var(--shadow);
+      }
+
+      .wechat-tip {
+        width: 100%;
+        background: #fff3cd;
+        color: #7a5b00;
+        border: 1px solid #f0d98c;
+        border-radius: 16px;
+        padding: 12px 14px 12px 16px;
+        font-size: 14px;
+        font-weight: 700;
+        text-align: left;
+        line-height: 1.65;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .wechat-tip span { flex: 1; }
+      .wechat-tip button {
+        flex: none;
+        border: 0;
+        background: transparent;
+        color: #7a5b00;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 900;
+        min-height: 2rem;
+        padding: 0 4px;
+        cursor: pointer;
+      }
+      @supports not (aspect-ratio: 1 / 1) {
+        .bubble { height: 56px; }
+      }
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(26px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translate(-50%, 80px);
+        background: var(--ink);
+        color: var(--bg);
+        font-weight: 900;
+        font-size: 15px;
+        padding: 13px 24px;
+        border-radius: 999px;
+        box-shadow: 0 14px 34px rgba(0,0,0,0.28);
+        transition: transform 0.45s cubic-bezier(0.34, 1.5, 0.64, 1);
+        z-index: 50;
+        pointer-events: none;
+        white-space: nowrap;
+        max-width: 92vw;
+      }
+      .toast.show { transform: translate(-50%, 0); }
+
+      @media (prefers-reduced-motion: reduce) {
+        .fill, .toast { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <!-- 默认显示：微信文件预览里脚本可能不运行，也能看到这条提示；
+           脚本正常运行且是通过网址打开时会自动隐藏 -->
+      <div class="wechat-tip" id="wechatTip" role="note">
+        <span>微信里直接点开 HTML 文件只是<b>文件预览</b>，点不动是正常的。请把<b>网址链接</b>发到微信里点开，或点右上角「···」<b>用浏览器打开</b>，就能正常捏啦。</span>
+        <button id="wechatTipClose" aria-label="关闭提示">✕</button>
+      </div>
+      <h1>捏一捏，<span class="hl">压力没了</span></h1>
+      <p class="sub">按提示捏对了，释放解压声；捏错了，团子会撒娇抗议</p>
+
+      <section class="status" aria-label="解压状态">
+        <div class="stress">
+          <div class="stress-label">
+            <span>剩余压力</span>
+            <span class="mood" id="mood">紧绷绷</span>
+          </div>
+          <div class="track"><div class="fill" id="stressFill"></div></div>
+        </div>
+        <div class="count-chip">
+          <span class="num" id="countNum">0</span>
+          <span class="cap">已捏次数</span>
+        </div>
+      </section>
+
+      <div class="tabs" role="tablist" aria-label="玩法">
+        <button role="tab" id="tabChallenge" aria-selected="true">闯关捏捏</button>
+        <button role="tab" id="tabToy" aria-selected="false">自由捏</button>
+        <button role="tab" id="tabWrap" aria-selected="false">泡泡纸</button>
+      </div>
+
+      <!-- challenge panel -->
+      <section class="challenge on" id="challengePanel" aria-label="闯关任务">
+        <div class="lv-row">
+          <span class="lv-chip" id="lvChip">第 1 / 8 关</span>
+          <span class="lv-dots" id="lvDots" aria-hidden="true"><i class="now"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <button class="skip-btn" id="skipBtn">跳过这关</button>
+        </div>
+        <p class="task" id="taskText">轻轻捏一下<span class="hl">左脸蛋</span></p>
+        <p class="task-sub" id="taskSub">圈圈那里，温柔一点哦</p>
+      </section>
+
+      <!-- squishy toy stage -->
+      <div class="stage" id="stage" tabindex="0" role="button"
+           aria-label="捏捏团子：按住捏它，或按空格键捏一下">
+        <svg viewBox="0 0 400 400" aria-hidden="true">
+          <defs>
+            <radialGradient id="bodyGrad" cx="38%" cy="30%" r="85%">
+              <stop id="gradLight" offset="0%" stop-color="#ffc2d4" />
+              <stop id="gradMid" offset="55%" stop-color="#ff8fab" />
+              <stop id="gradDeep" offset="100%" stop-color="#f96d97" />
+            </radialGradient>
+          </defs>
+
+          <ellipse id="groundShadow" cx="200" cy="348" rx="105" ry="17" fill="rgba(90,40,60,0.16)" />
+
+          <g id="toyGroup">
+            <!-- ears / accessories (toggled per character) -->
+            <g id="acc-bow">
+              <path d="M238 78 L272 58 Q288 76 272 96 Z" fill="#ff4d7e" />
+              <path d="M238 78 L206 56 Q190 74 206 96 Z" fill="#ff4d7e" />
+              <circle cx="238" cy="77" r="11" fill="#e83a6c" />
+              <circle cx="235" cy="73" r="3.5" fill="rgba(255,255,255,0.55)" />
+            </g>
+            <g id="acc-leaf" style="display:none">
+              <path d="M200 84 Q196 52 226 40 Q232 72 206 86 Z" fill="#2fbf71" />
+              <path d="M203 82 Q214 62 224 44" stroke="#1e9e58" stroke-width="3" fill="none" stroke-linecap="round" />
+              <path d="M198 86 Q186 62 162 58 Q168 86 194 90 Z" fill="#4ade80" />
+            </g>
+            <g id="acc-star" style="display:none">
+              <path d="M248 44 l7.5 16.5 18 2 -13.5 12 3.8 17.7 L248 83.4 l-15.8 8.8 3.8-17.7 -13.5-12 18-2 Z"
+                    fill="#ffd93d" stroke="#f5b301" stroke-width="3" stroke-linejoin="round" />
+            </g>
+            <g id="acc-flower" style="display:none">
+              <g fill="#c084fc">
+                <circle cx="252" cy="56" r="13" /><circle cx="270" cy="70" r="13" />
+                <circle cx="263" cy="90" r="13" /><circle cx="241" cy="90" r="13" />
+                <circle cx="234" cy="70" r="13" />
+              </g>
+              <circle cx="252" cy="73" r="10" fill="#fde68a" />
+            </g>
+            <g id="acc-cap" style="display:none">
+              <path d="M150 96 Q200 34 268 78 Q292 94 282 112 Q200 76 150 96 Z" fill="#3b82f6" />
+              <circle cx="282" cy="112" r="13" fill="#dbeafe" />
+              <path d="M168 84 l5 10 11 1.4 -8 7.6 2.2 10.8 -10.2-5.6 -10.2 5.6 2.2-10.8 -8-7.6 11-1.4 Z" fill="#fde68a" />
+            </g>
+            <g id="acc-ears" style="display:none">
+              <circle cx="126" cy="104" r="30" fill="#d9a066" />
+              <circle cx="274" cy="104" r="30" fill="#d9a066" />
+              <circle cx="126" cy="104" r="16" fill="#f3d3ae" />
+              <circle cx="274" cy="104" r="16" fill="#f3d3ae" />
+            </g>
+
+            <path id="bodyPath" fill="url(#bodyGrad)" d="M78 208 A122 122 0 1 0 322 208 A122 122 0 1 0 78 208 Z" />
+            <ellipse id="belly" cx="200" cy="268" rx="58" ry="42" fill="rgba(255,255,255,0.38)" />
+            <ellipse id="shine" cx="152" cy="138" rx="34" ry="20" fill="rgba(255,255,255,0.5)"
+                     transform="rotate(-24 152 138)" />
+
+            <g id="face">
+              <ellipse id="cheekL" cx="138" cy="228" rx="17" ry="10" fill="rgba(255,90,130,0.45)" />
+              <ellipse id="cheekR" cx="262" cy="228" rx="17" ry="10" fill="rgba(255,90,130,0.45)" />
+
+              <g id="eyesOpen">
+                <ellipse cx="164" cy="206" rx="10" ry="13" fill="#43222f" />
+                <ellipse cx="236" cy="206" rx="10" ry="13" fill="#43222f" />
+                <circle class="pupil-hl" cx="167" cy="200" r="3.6" fill="#fff" />
+                <circle class="pupil-hl" cx="239" cy="200" r="3.6" fill="#fff" />
+              </g>
+              <g id="eyesSqueezed" style="display:none" stroke="#43222f" stroke-width="6"
+                 stroke-linecap="round" fill="none">
+                <path d="M150 196 L176 208 L150 220" />
+                <path d="M250 196 L224 208 L250 220" />
+              </g>
+
+              <path id="mouthCalm" d="M188 232 Q200 243 212 232" stroke="#43222f" stroke-width="5"
+                    stroke-linecap="round" fill="none" />
+              <path id="mouthPout" d="M186 240 Q193 231 200 239 Q207 231 214 240" stroke="#43222f"
+                    stroke-width="5" stroke-linecap="round" fill="none" style="display:none" />
+              <ellipse id="mouthO" cx="200" cy="238" rx="11" ry="14" fill="#7c2d42" style="display:none" />
+              <ellipse id="tongue" cx="200" cy="246" rx="7" ry="5" fill="#ff8fab" style="display:none" />
+            </g>
+          </g>
+        </svg>
+        <div class="target-ring" id="ring1" style="display:block;left:34%;top:57%"></div>
+        <div class="target-ring" id="ring2"></div>
+        <div class="speech" id="speech" role="status"></div>
+        <div class="hint" id="hint" style="display:none">👆 按住捏它试试（两根手指一起捏更带劲）</div>
+      </div>
+
+      <!-- bubble wrap -->
+      <div class="wrap-panel" id="wrapPanel">
+        <div class="bubble-grid" id="bubbleGrid" aria-label="泡泡纸，点破所有泡泡"></div>
+        <div class="wrap-foot">
+          <span id="bubbleLeft">还剩 48 个泡泡</span>
+          <button class="pill-btn" id="bubbleReset">换一张新的</button>
+        </div>
+      </div>
+
+      <section class="controls">
+        <div class="chars" id="chars" aria-label="选择团子"><button class="char-btn" aria-pressed="true" aria-label="换成草莓团子"><span class="dot" style="background:#ff8fab"></span>草莓</button><button class="char-btn" aria-pressed="false" aria-label="换成薄荷团子"><span class="dot" style="background:#5fe3b3"></span>薄荷</button><button class="char-btn" aria-pressed="false" aria-label="换成柠檬团子"><span class="dot" style="background:#ffd93d"></span>柠檬</button><button class="char-btn" aria-pressed="false" aria-label="换成葡萄团子"><span class="dot" style="background:#c084fc"></span>葡萄</button><button class="char-btn" aria-pressed="false" aria-label="换成蓝莓团子"><span class="dot" style="background:#7db4ff"></span>蓝莓</button><button class="char-btn" aria-pressed="false" aria-label="换成奶茶熊团子"><span class="dot" style="background:#e0aa72"></span>奶茶熊</button></div>
+        <div class="row-btns">
+          <button class="pill-btn" id="soundBtn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>音效开</button>
+          <button class="pill-btn" id="refillBtn">压力回满，再捏一轮</button>
+          <button class="pill-btn primary" id="bigSqueezeBtn" style="display:none">用力捏一下</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+        /* 旧版微信 WebView 兜底：缺啥补啥，补不了也不至于整页罢工 */
+        if (!Math.hypot) Math.hypot = function (x, y) { return Math.sqrt(x * x + y * y); };
+        if (window.Element && !Element.prototype.closest) {
+          Element.prototype.closest = function (sel) {
+            var el = this;
+            while (el && el.nodeType === 1) {
+              var m = el.matches || el.webkitMatchesSelector;
+              if (m && m.call(el, sel)) return el;
+              el = el.parentElement;
+            }
+            return null;
+          };
+        }
+        if (window.Element && !Element.prototype.animate) {
+          Element.prototype.animate = function (frames, opts) {
+            var cb = null;
+            setTimeout(function () { if (cb) cb(); }, (opts && opts.duration) || 300);
+            var anim = {};
+            Object.defineProperty(anim, "onfinish", {
+              set: function (fn) { cb = fn; },
+              get: function () { return cb; }
+            });
+            return anim;
+          };
+        }
+        var $ = function (id) { return document.getElementById(id); };
+        var stage = $("stage"), bodyPath = $("bodyPath"), face = $("face"),
+            toyGroup = $("toyGroup"), belly = $("belly"), shine = $("shine"),
+            shadow = $("groundShadow"), hint = $("hint");
+
+        /* 微信提示条：只有“微信里直接打开 HTML 文件”（非 http/https 网址）
+           才保留；通过网址链接打开（含微信内置浏览器）时自动隐藏 */
+        (function () {
+          var tip = $("wechatTip");
+          if (!tip) return;
+          var inWeChat = /MicroMessenger/i.test(navigator.userAgent || "");
+          var viaWeb = /^https?:$/.test(window.location.protocol || "");
+          if (!inWeChat || viaWeb) tip.style.display = "none";
+          $("wechatTipClose").addEventListener("click", function () {
+            tip.style.display = "none";
+          });
+        })();
+
+        /* ---------- characters ---------- */
+        var CHARS = [
+          { name: "草莓", acc: "acc-bow",    light: "#ffc2d4", mid: "#ff8fab", deep: "#f96d97",
+            bg: "#ffeef4", accent: "#ff6b97", accentDeep: "#e84e7e", dot: "#ff8fab", ring: "rgba(255,107,151,0.3)" },
+          { name: "薄荷", acc: "acc-leaf",   light: "#b8f4dc", mid: "#5fe3b3", deep: "#2fbf9b",
+            bg: "#e9fbf3", accent: "#2fbf9b", accentDeep: "#149a77", dot: "#5fe3b3", ring: "rgba(47,191,155,0.3)" },
+          { name: "柠檬", acc: "acc-star",   light: "#fff3b0", mid: "#ffd93d", deep: "#f5b301",
+            bg: "#fffbe8", accent: "#f5b301", accentDeep: "#c98f00", dot: "#ffd93d", ring: "rgba(245,179,1,0.3)" },
+          { name: "葡萄", acc: "acc-flower", light: "#e3c8ff", mid: "#c084fc", deep: "#9b5de5",
+            bg: "#f5efff", accent: "#9b5de5", accentDeep: "#7c3aed", dot: "#c084fc", ring: "rgba(155,93,229,0.3)" },
+          { name: "蓝莓", acc: "acc-cap",    light: "#bcd8ff", mid: "#7db4ff", deep: "#4a86e8",
+            bg: "#ecf3ff", accent: "#4a86e8", accentDeep: "#2f66c4", dot: "#7db4ff", ring: "rgba(74,134,232,0.3)" },
+          { name: "奶茶熊", acc: "acc-ears", light: "#f3d3ae", mid: "#e0aa72", deep: "#c4834a",
+            bg: "#fdf3e7", accent: "#c4834a", accentDeep: "#9c6230", dot: "#e0aa72", ring: "rgba(196,131,74,0.3)" }
+        ];
+        var charIdx = 0;
+        var charsBox = $("chars");
+        CHARS.forEach(function (c, i) {
+          var b = charsBox.children[i];
+          if (!b) {
+            b = document.createElement("button");
+            b.className = "char-btn";
+            b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+            b.setAttribute("aria-label", "换成" + c.name + "团子");
+            b.innerHTML = '<span class="dot" style="background:' + c.dot + '"></span>' + c.name;
+            charsBox.appendChild(b);
+          }
+          b.addEventListener("click", function () { setChar(i, true); });
+        });
+
+        function setChar(i, pop) {
+          charIdx = i;
+          var c = CHARS[i];
+          $("gradLight").setAttribute("stop-color", c.light);
+          $("gradMid").setAttribute("stop-color", c.mid);
+          $("gradDeep").setAttribute("stop-color", c.deep);
+          CHARS.forEach(function (o) { $(o.acc).style.display = o === c ? "" : "none"; });
+          var root = document.documentElement.style;
+          var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (!dark) root.setProperty("--bg", c.bg);
+          root.setProperty("--accent", c.accent);
+          root.setProperty("--accent-deep", c.accentDeep);
+          root.setProperty("--accent-soft", c.light);
+          root.setProperty("--accent-ring", c.ring);
+          Array.prototype.forEach.call(charsBox.children, function (b, j) {
+            b.setAttribute("aria-pressed", j === i ? "true" : "false");
+          });
+          if (pop) { impulse(0, -260); playPop(1.15); burst(200, 150, 8); }
+        }
+
+        /* ---------- soft-body physics ---------- */
+        var CX = 200, CY = 208, R = 122, N = 30;
+        var pts = [];
+        for (var i = 0; i < N; i++) {
+          var a = (i / N) * Math.PI * 2;
+          pts.push({ a: a, x: CX + Math.cos(a) * R, y: CY + Math.sin(a) * R, vx: 0, vy: 0 });
+        }
+        var center = { x: CX, y: CY, vx: 0, vy: 0 };
+        var pointers = new Map(); // id -> {x,y,maxDeform,inside}
+        var deform = 0, lookX = 0, lookY = 0, lookTX = 0, lookTY = 0;
+        var poutUntil = 0; // 撒娇表情截止时间
+        var mode = "challenge"; // challenge | toy | wrap
+        var idleT = Math.random() * 10;
+
+        function impulse(vx, vy) {
+          pts.forEach(function (p) { p.vx += vx * (0.7 + Math.random() * 0.6); p.vy += vy * (0.7 + Math.random() * 0.6); });
+        }
+
+        function step(dt) {
+          idleT += dt;
+          var breathe = 1 + Math.sin(idleT * 1.9) * 0.012;
+          // center spring home
+          center.vx += (CX - center.x) * 60 * dt;
+          center.vy += (CY - center.y) * 60 * dt;
+          center.vx *= Math.exp(-5 * dt); center.vy *= Math.exp(-5 * dt);
+          center.x += center.vx * dt; center.y += center.vy * dt;
+
+          var chord = 2 * R * Math.sin(Math.PI / N);
+          var maxD = 0;
+          for (var i = 0; i < N; i++) {
+            var p = pts[i];
+            var rx = center.x + Math.cos(p.a) * R * breathe;
+            var ry = center.y + Math.sin(p.a) * R * breathe;
+            var fx = (rx - p.x) * 150;
+            var fy = (ry - p.y) * 150;
+            // neighbor springs
+            [pts[(i + N - 1) % N], pts[(i + 1) % N]].forEach(function (q) {
+              var dx = p.x - q.x, dy = p.y - q.y;
+              var d = Math.sqrt(dx * dx + dy * dy) || 0.001;
+              var f = (d - chord) * 320;
+              fx -= (dx / d) * f; fy -= (dy / d) * f;
+            });
+            // pointer dents: push surface away from fingertip
+            pointers.forEach(function (pt) {
+              var dx = p.x - pt.x, dy = p.y - pt.y;
+              var d2 = dx * dx + dy * dy, rad = 105;
+              if (d2 < rad * rad) {
+                var d = Math.sqrt(d2) || 0.001;
+                var fall = 1 - d / rad;
+                var f = fall * fall * 15000;
+                fx += (dx / d) * f; fy += (dy / d) * f;
+              }
+            });
+            p.vx += fx * dt; p.vy += fy * dt;
+            var damp = Math.exp(-4.2 * dt);
+            p.vx *= damp; p.vy *= damp;
+            p.x += p.vx * dt; p.y += p.vy * dt;
+            var dd = Math.hypot(p.x - rx, p.y - ry) / R;
+            if (dd > maxD) maxD = dd;
+          }
+          deform = maxD;
+          pointers.forEach(function (pt) {
+            if (deform > pt.maxDeform) pt.maxDeform = deform;
+          });
+          // pupils ease toward look target
+          lookX += (lookTX - lookX) * Math.min(1, dt * 10);
+          lookY += (lookTY - lookY) * Math.min(1, dt * 10);
+        }
+
+        function smoothPath() {
+          var d = "";
+          for (var i = 0; i < N; i++) {
+            var p0 = pts[(i + N - 1) % N], p1 = pts[i],
+                p2 = pts[(i + 1) % N], p3 = pts[(i + 2) % N];
+            if (i === 0) d += "M" + p1.x.toFixed(1) + " " + p1.y.toFixed(1);
+            var c1x = p1.x + (p2.x - p0.x) / 6, c1y = p1.y + (p2.y - p0.y) / 6;
+            var c2x = p2.x - (p3.x - p1.x) / 6, c2y = p2.y - (p3.y - p1.y) / 6;
+            d += "C" + c1x.toFixed(1) + " " + c1y.toFixed(1) + " " +
+                 c2x.toFixed(1) + " " + c2y.toFixed(1) + " " +
+                 p2.x.toFixed(1) + " " + p2.y.toFixed(1);
+          }
+          return d + "Z";
+        }
+
+        function render() {
+          bodyPath.setAttribute("d", smoothPath());
+          // squash from bounding box
+          var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+          pts.forEach(function (p) {
+            if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+            if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+          });
+          var sx = Math.max(0.72, Math.min(1.28, (maxX - minX) / (2 * R)));
+          var sy = Math.max(0.72, Math.min(1.28, (maxY - minY) / (2 * R)));
+          var ox = center.x - CX, oy = center.y - CY;
+          face.setAttribute("transform",
+            "translate(" + (CX + ox) + " " + (CY + oy) + ") scale(" + sx + " " + sy +
+            ") translate(" + -CX + " " + -CY + ")");
+          belly.setAttribute("transform",
+            "translate(" + ox + " " + oy + ") scale(1 1)");
+          shine.setAttribute("transform",
+            "rotate(-24 152 138) translate(" + (ox * 0.6) + " " + (oy * 0.6) + ")");
+          shadow.setAttribute("rx", (105 * sx).toFixed(1));
+          shadow.setAttribute("cx", (200 + ox).toFixed(1));
+
+          var squeezed = deform > 0.16;
+          var pouting = !squeezed && performance.now() < poutUntil;
+          $("eyesOpen").style.display = (squeezed || pouting) ? "none" : "";
+          $("eyesSqueezed").style.display = (squeezed || pouting) ? "" : "none";
+          $("mouthCalm").style.display = (squeezed || pouting) ? "none" : "";
+          $("mouthPout").style.display = pouting ? "" : "none";
+          $("mouthO").style.display = squeezed ? "" : "none";
+          $("tongue").style.display = squeezed ? "" : "none";
+          $("cheekL").setAttribute("fill", pouting ? "rgba(255,70,115,0.75)" : "rgba(255,90,130,0.45)");
+          $("cheekR").setAttribute("fill", pouting ? "rgba(255,70,115,0.75)" : "rgba(255,90,130,0.45)");
+          if (!squeezed) {
+            $("eyesOpen").setAttribute("transform",
+              "translate(" + (lookX * 7) + " " + (lookY * 5) + ")");
+          }
+        }
+
+        var last = performance.now();
+        function loop(now) {
+          var dt = Math.min(0.033, (now - last) / 1000);
+          last = now;
+          var sub = 3, sdt = dt / sub;
+          for (var s = 0; s < sub; s++) step(sdt);
+          render();
+          requestAnimationFrame(loop);
+        }
+        render();
+        requestAnimationFrame(loop);
+
+        /* ---------- sound (synthesized, no assets) ---------- */
+        var audio = null, soundOn = true;
+        function ac() {
+          if (!audio) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audio = new AC();
+          }
+          if (audio && audio.state !== "running") audio.resume();
+          return audio;
+        }
+        /* 微信内置浏览器：AudioContext 必须在用户手势里 resume 才出声。
+           在 touchstart/touchend/click 的捕获阶段先解锁（放一帧静音），
+           这样后面的捏捏音效调度时上下文已经是 running。 */
+        var audioUnlocked = false;
+        function unlockAudio() {
+          var ctx = ac();
+          if (!ctx || audioUnlocked) return;
+          try {
+            var buf = ctx.createBuffer(1, 1, ctx.sampleRate);
+            var src = ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(ctx.destination);
+            src.start(0);
+            audioUnlocked = true;
+          } catch (err) {}
+        }
+        document.addEventListener("touchstart", unlockAudio, true);
+        document.addEventListener("touchend", unlockAudio, true);
+        document.addEventListener("click", unlockAudio, true);
+        function tone(f0, f1, dur, type, vol, delay) {
+          if (!soundOn) return;
+          var ctx = ac(); if (!ctx) return;
+          var t = ctx.currentTime + (delay || 0);
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = type || "sine";
+          o.frequency.setValueAtTime(f0, t);
+          o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+          g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(vol || 0.22, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g).connect(ctx.destination);
+          o.start(t); o.stop(t + dur + 0.05);
+        }
+        function noiseBurst(dur, freq, vol) {
+          if (!soundOn) return;
+          var ctx = ac(); if (!ctx) return;
+          var t = ctx.currentTime;
+          var len = Math.floor(ctx.sampleRate * dur);
+          var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          var data = buf.getChannelData(0);
+          for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+          var src = ctx.createBufferSource(); src.buffer = buf;
+          var filter = ctx.createBiquadFilter();
+          filter.type = "bandpass"; filter.frequency.value = freq; filter.Q.value = 1.1;
+          var g = ctx.createGain(); g.gain.value = vol;
+          src.connect(filter).connect(g).connect(ctx.destination);
+          src.start(t);
+        }
+        function playSquish(strength) {
+          var base = 340 + Math.random() * 120;
+          tone(base, base * 0.45, 0.16, "sine", 0.16 + strength * 0.14);
+          noiseBurst(0.1, 700, 0.05);
+        }
+        function playPop(pitch) {
+          var p = pitch || 1;
+          tone(420 * p, 980 * p, 0.14, "sine", 0.24);
+          noiseBurst(0.06, 1800, 0.08);
+        }
+        /* 撒娇哼唧：捏错了才出声，委屈巴巴的滑音 */
+        function playWhine() {
+          var base = 620 + Math.random() * 140;
+          tone(base, base * 0.72, 0.16, "sine", 0.16);
+          tone(base * 0.78, base * 1.06, 0.22, "sine", 0.15, 0.14);
+          tone(base * 1.02, base * 0.8, 0.18, "triangle", 0.07, 0.14);
+        }
+        /* 解压释放：捏对了才有——深啵 + 气泡上涌 + 亮晶晶琶音，关数越高越盛大 */
+        function playRelease(level, final) {
+          var lift = 1 + level * 0.045;
+          tone(300 * lift, 90, 0.34, "sine", 0.34);              // 深沉的“啵——”
+          tone(520 * lift, 1500 * lift, 0.3, "sine", 0.22, 0.03); // 压力往上窜
+          noiseBurst(0.28, 2400, 0.1);                            // 气泡沙沙
+          var scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.7, 1318.5];
+          var notes = final ? 8 : 4 + Math.min(3, Math.floor(level / 2));
+          for (var i = 0; i < notes; i++) {
+            tone(scale[i] * lift, scale[i] * lift, 0.34, "triangle", 0.13, 0.07 + i * 0.075);
+          }
+          if (final) {
+            tone(1568, 1568, 0.7, "triangle", 0.16, 0.72);
+            tone(2093, 2093, 0.8, "sine", 0.1, 0.82);
+            noiseBurst(0.5, 3200, 0.08);
+          }
+        }
+        function playBubble() {
+          tone(900 + Math.random() * 700, 240, 0.07, "triangle", 0.2);
+          noiseBurst(0.045, 2600, 0.14);
+        }
+        function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
+
+        var soundBtn = $("soundBtn");
+        function renderSoundBtn() {
+          soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+          soundBtn.innerHTML = soundOn
+            ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>音效开'
+            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="m16 9 6 6M22 9l-6 6"/></svg>音效关';
+        }
+        renderSoundBtn();
+        soundBtn.addEventListener("click", function () {
+          soundOn = !soundOn; renderSoundBtn();
+          if (soundOn) playPop(1.2);
+        });
+
+        /* ---------- stress / count / phrases ---------- */
+        var stress = 100, count = 0, celebrated = false;
+        var PHRASES = ["压力 -1", "啵！", "好软", "再捏一下", "烦恼飞走", "捏捏捏",
+                       "舒服了", "解压中…", "软乎乎", "压力退散", "再来再来", "捏扁它"];
+        var MOODS = [[85, "紧绷绷"], [65, "有点累"], [45, "松快了"], [25, "软绵绵"], [1, "飘飘然"], [0, "压力清零！"]];
+        function renderStatus() {
+          $("stressFill").style.width = stress + "%";
+          $("countNum").textContent = count;
+          for (var i = 0; i < MOODS.length; i++) {
+            if (stress >= MOODS[i][0]) { $("mood").textContent = MOODS[i][1]; break; }
+          }
+        }
+        renderStatus();
+
+        var toastTimer = null;
+        function toast(msg) {
+          var t = $("toast");
+          t.textContent = msg;
+          t.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+        }
+
+        function relieve(amount) {
+          stress = Math.max(0, stress - amount);
+          renderStatus();
+          if (stress === 0 && !celebrated) {
+            celebrated = true;
+            toast("压力清零，今天的烦恼捏没啦");
+            confetti();
+            playPop(1.4); setTimeout(function () { playPop(1.7); }, 130);
+            vibrate([40, 60, 40, 60, 90]);
+          }
+        }
+        $("refillBtn").addEventListener("click", function () {
+          stress = 100; celebrated = false; renderStatus();
+          toast("压力回满，继续捏");
+          impulse(0, 200);
+        });
+
+        /* ---------- particles & floating words ---------- */
+        var SHAPES = ["♥", "★", "●", "✿", "◆"];
+        function stageXY(svgX, svgY) {
+          var r = stage.getBoundingClientRect();
+          return { x: (svgX / 400) * r.width, y: (svgY / 400) * r.height };
+        }
+        function burst(svgX, svgY, n) {
+          var c = CHARS[charIdx];
+          var pos = stageXY(svgX, svgY);
+          for (var i = 0; i < n; i++) {
+            var el = document.createElement("span");
+            el.className = "particle";
+            el.textContent = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+            el.style.left = pos.x + "px";
+            el.style.top = pos.y + "px";
+            el.style.color = [c.accent, c.mid, "#ffd93d", "#ff8fab"][i % 4];
+            el.style.fontSize = (13 + Math.random() * 15) + "px";
+            stage.appendChild(el);
+            var ang = Math.random() * Math.PI * 2;
+            var dist = 55 + Math.random() * 85;
+            var dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist - 45;
+            el.animate([
+              { transform: "translate(-50%,-50%) scale(0.4) rotate(0deg)", opacity: 1 },
+              { transform: "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(1.15) rotate(" +
+                  (Math.random() * 160 - 80) + "deg)", opacity: 0 }
+            ], { duration: 650 + Math.random() * 350, easing: "cubic-bezier(0.17,0.67,0.35,1)" })
+              .onfinish = (function (node) { return function () { node.remove(); }; })(el);
+          }
+        }
+        function floatWord(svgX, svgY, text) {
+          var pos = stageXY(svgX, svgY);
+          var el = document.createElement("span");
+          el.className = "float-word";
+          el.textContent = text || PHRASES[Math.floor(Math.random() * PHRASES.length)];
+          el.style.left = pos.x + "px";
+          el.style.top = (pos.y - 14) + "px";
+          el.style.fontSize = (19 + Math.random() * 9) + "px";
+          stage.appendChild(el);
+          el.animate([
+            { transform: "translate(-50%,-50%) scale(0.6) rotate(-4deg)", opacity: 0 },
+            { transform: "translate(-50%,-110%) scale(1.12) rotate(3deg)", opacity: 1, offset: 0.3 },
+            { transform: "translate(-50%,-190%) scale(1) rotate(-2deg)", opacity: 0 }
+          ], { duration: 950, easing: "ease-out" }).onfinish = function () { el.remove(); };
+        }
+        function confetti() {
+          for (var k = 0; k < 5; k++) {
+            (function (delay) {
+              setTimeout(function () {
+                burst(70 + Math.random() * 260, 90 + Math.random() * 160, 16);
+              }, delay);
+            })(k * 160);
+          }
+        }
+
+        /* ---------- pointer interaction ---------- */
+        function toSVG(e) {
+          var r = stage.getBoundingClientRect();
+          return {
+            x: ((e.clientX - r.left) / r.width) * 400,
+            y: ((e.clientY - r.top) / r.height) * 400
+          };
+        }
+        var hinted = false;
+        var session = null; // 一次捏的完整手势（闯关判定用）
+        function onStageDown(e) {
+          e.preventDefault();
+          if (stage.setPointerCapture) { try { stage.setPointerCapture(e.pointerId); } catch (err) {} }
+          var p = toSVG(e);
+          var inside = Math.hypot(p.x - center.x, p.y - center.y) < R * 1.25;
+          pointers.set(e.pointerId, { x: p.x, y: p.y, maxDeform: 0, inside: inside, t: performance.now() });
+          if (!session) {
+            session = { startT: performance.now(), x: p.x, y: p.y, inside: inside,
+                        peak: 0, path: 0, maxDeform: 0 };
+          }
+          session.peak = Math.max(session.peak, pointers.size);
+          if (inside) session.inside = true;
+          if (inside) {
+            if (mode === "challenge") noiseBurst(0.07, 600, 0.03); // 闯关时先不给解压声
+            else playSquish(0.5);
+            vibrate(12);
+            if (!hinted) { hinted = true; hint.style.opacity = "0"; }
+          }
+        }
+        function onStageMove(e) {
+          var p = toSVG(e);
+          lookTX = Math.max(-1, Math.min(1, (p.x - CX) / 200));
+          lookTY = Math.max(-1, Math.min(1, (p.y - CY) / 200));
+          var pt = pointers.get(e.pointerId);
+          if (pt) {
+            if (session) session.path += Math.hypot(p.x - pt.x, p.y - pt.y);
+            pt.x = p.x; pt.y = p.y;
+          }
+        }
+        function release(e) {
+          var pt = pointers.get(e.pointerId);
+          if (!pt) return;
+          pointers.delete(e.pointerId);
+          if (session) session.maxDeform = Math.max(session.maxDeform, pt.maxDeform);
+          if (pointers.size === 0 && session) {
+            var g = session; session = null;
+            g.dur = performance.now() - g.startT;
+            if (mode === "challenge") { judgeGesture(g); return; }
+          }
+          if (pt.inside && pt.maxDeform > 0.13) {
+            count++;
+            var power = Math.min(1, pt.maxDeform / 0.45);
+            relieve(3 + power * 5);
+            playPop(0.9 + power * 0.5);
+            vibrate(18);
+            burst(pt.x, pt.y, 7 + Math.round(power * 8));
+            floatWord(pt.x, pt.y);
+            if (count === 10) toast("捏了 10 下，手感不错吧");
+            if (count === 50) toast("50 下！团子已经被你捏服了");
+            if (count === 100) toast("100 下，解压大师就是你");
+          }
+        }
+        /* 触摸统一走 touch 事件（微信内置浏览器对 PointerEvent 支持不一，
+           且页面滚动会把 pointermove 变成 pointercancel 把捏的动作吞掉）；
+           PointerEvent 只接鼠标/触控笔，避免同一次触摸被处理两遍。 */
+        var isTouchPointer = function (e) { return e.pointerType === "touch"; };
+        stage.addEventListener("pointerdown", function (e) { if (!isTouchPointer(e)) onStageDown(e); });
+        stage.addEventListener("pointermove", function (e) { if (!isTouchPointer(e)) onStageMove(e); });
+        stage.addEventListener("pointerup", function (e) { if (!isTouchPointer(e)) release(e); });
+        stage.addEventListener("pointercancel", function (e) { if (!isTouchPointer(e)) release(e); });
+        var asPointer = function (t, e) {
+          return { pointerId: "touch" + t.identifier, clientX: t.clientX, clientY: t.clientY,
+                   preventDefault: function () { e.preventDefault(); } };
+        };
+        var bindTouch = function (type, fn) {
+          stage.addEventListener(type, function (e) {
+            /* 阻止微信里的页面滚动、双击缩放和长按菜单干扰捏的手势 */
+            if (e.cancelable) e.preventDefault();
+            for (var i = 0; i < e.changedTouches.length; i++) fn(asPointer(e.changedTouches[i], e));
+          }, { passive: false });
+        };
+        bindTouch("touchstart", onStageDown);
+        bindTouch("touchmove", onStageMove);
+        bindTouch("touchend", release);
+        bindTouch("touchcancel", release);
+        stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+        /* big squeeze button + keyboard */
+        function bigSqueeze() {
+          var id = "auto" + Math.random();
+          var side = Math.random() < 0.5 ? -1 : 1;
+          pointers.set(id, { x: CX + side * R * 0.55, y: CY - 10, maxDeform: 0, inside: true });
+          pointers.set(id + "b", { x: CX - side * R * 0.55, y: CY - 10, maxDeform: 0, inside: true });
+          playSquish(0.9); vibrate(25);
+          setTimeout(function () {
+            var pt = pointers.get(id);
+            pointers.delete(id); pointers.delete(id + "b");
+            count++; relieve(7); playPop(1.25);
+            burst(CX, CY - 40, 14); floatWord(CX, CY - 70);
+            renderStatus();
+          }, 300);
+        }
+        $("bigSqueezeBtn").addEventListener("click", bigSqueeze);
+        stage.addEventListener("keydown", function (e) {
+          if (e.code === "Space" || e.code === "Enter") {
+            e.preventDefault();
+            if (e.repeat) return;
+            if (mode === "challenge") {
+              // 键盘捏：双指、用力、正中间，照样过判定
+              var id = "kb" + Math.random();
+              pointers.set(id, { x: CX - 66, y: CY, maxDeform: 0, inside: true });
+              pointers.set(id + "b", { x: CX + 66, y: CY, maxDeform: 0, inside: true });
+              noiseBurst(0.07, 600, 0.03);
+              setTimeout(function () {
+                pointers.delete(id); pointers.delete(id + "b");
+                judgeGesture({ x: CX, y: CY, inside: true, peak: 2, path: 0,
+                               maxDeform: 0.42, dur: 320 });
+              }, 320);
+            } else {
+              bigSqueeze();
+            }
+          }
+        });
+
+        /* ---------- bubble wrap ---------- */
+        var grid = $("bubbleGrid"), TOTAL = 48, left = TOTAL, wrapDown = false;
+        function buildBubbles() {
+          grid.innerHTML = "";
+          left = TOTAL;
+          for (var i = 0; i < TOTAL; i++) {
+            var b = document.createElement("button");
+            b.className = "bubble";
+            b.setAttribute("aria-label", "泡泡");
+            grid.appendChild(b);
+          }
+          renderBubbleLeft();
+        }
+        function renderBubbleLeft() {
+          $("bubbleLeft").textContent = left > 0 ? "还剩 " + left + " 个泡泡" : "全部捏爆啦";
+        }
+        function popBubble(b) {
+          if (!b || !b.classList.contains("bubble") || b.classList.contains("popped")) return;
+          b.classList.add("popped");
+          b.setAttribute("aria-label", "已捏爆的泡泡");
+          left--;
+          count++;
+          relieve(1.2);
+          playBubble();
+          vibrate(8);
+          renderBubbleLeft();
+          if (left === 0) {
+            toast("一整张泡泡纸捏完了，爽！");
+            confetti();
+          }
+        }
+        grid.addEventListener("pointerdown", function (e) {
+          if (e.pointerType === "touch") return; // 触摸走下面的 touch 事件
+          wrapDown = true;
+          popBubble(e.target.closest(".bubble"));
+        });
+        grid.addEventListener("pointerover", function (e) {
+          if (e.pointerType === "touch") return;
+          if (wrapDown) popBubble(e.target.closest(".bubble"));
+        });
+        window.addEventListener("pointerup", function () { wrapDown = false; });
+        /* 泡泡纸触摸兜底：划着连环捏爆靠 touchmove + elementFromPoint，
+           微信里 touch 拖动不会触发 pointerover */
+        var bubbleAtTouch = function (t) {
+          var el = document.elementFromPoint(t.clientX, t.clientY);
+          return el && el.closest ? el.closest(".bubble") : null;
+        };
+        grid.addEventListener("touchstart", function (e) {
+          if (e.cancelable) e.preventDefault();
+          wrapDown = true;
+          for (var i = 0; i < e.changedTouches.length; i++) {
+            popBubble(bubbleAtTouch(e.changedTouches[i]));
+          }
+        }, { passive: false });
+        grid.addEventListener("touchmove", function (e) {
+          if (e.cancelable) e.preventDefault();
+          if (!wrapDown) return;
+          for (var i = 0; i < e.changedTouches.length; i++) {
+            popBubble(bubbleAtTouch(e.changedTouches[i]));
+          }
+        }, { passive: false });
+        var endWrapTouch = function (e) {
+          if (e.cancelable) e.preventDefault();
+          if (!e.touches || e.touches.length === 0) wrapDown = false;
+        };
+        grid.addEventListener("touchend", endWrapTouch, { passive: false });
+        grid.addEventListener("touchcancel", endWrapTouch, { passive: false });
+        /* 键盘回车/空格点泡泡（已捏爆的会被 popBubble 挡住，不会重复计数） */
+        grid.addEventListener("click", function (e) {
+          popBubble(e.target.closest(".bubble"));
+        });
+        $("bubbleReset").addEventListener("click", function () {
+          buildBubbles();
+          toast("新的一张泡泡纸来了");
+        });
+        buildBubbles();
+
+        /* ---------- 闯关捏捏 ---------- */
+        var ZONES = {
+          left:   { x: 136, y: 228, label: "左脸蛋" },
+          right:  { x: 264, y: 228, label: "右脸蛋" },
+          top:    { x: 200, y: 112, label: "头顶" },
+          belly:  { x: 200, y: 274, label: "小肚子" },
+          center: { x: 200, y: 208, label: "正中间" }
+        };
+        function zoneOf(x, y) {
+          if (Math.hypot(x - CX, y - CY) < 54) return "center";
+          if (y < 150) return "top";
+          if (y > 254) return "belly";
+          if (x < 156) return "left";
+          if (x > 244) return "right";
+          return "edge";
+        }
+        /* 每关一种捏法；check 返回 true 过关，返回字符串是撒娇的原因 */
+        var LEVELS = [
+          { task: "轻轻捏一下<span class='hl'>左脸蛋</span>", sub: "圈圈那里，温柔一点哦",
+            rings: ["left"],
+            check: function (g) {
+              if (zoneOf(g.x, g.y) !== "left") return "zone";
+              if (g.maxDeform > 0.38) return "hard";
+              if (g.maxDeform < 0.1) return "light";
+              return true;
+            } },
+          { task: "用力捏<span class='hl'>小肚子</span>！", sub: "使劲，把压力都捏出来",
+            rings: ["belly"],
+            check: function (g) {
+              if (zoneOf(g.x, g.y) !== "belly") return "zone";
+              if (g.maxDeform < 0.3) return "light";
+              return true;
+            } },
+          { task: "捏住<span class='hl'>头顶</span>别松手", sub: "坚持住 2 秒，人家数着呢",
+            rings: ["top"],
+            check: function (g) {
+              if (zoneOf(g.x, g.y) !== "top") return "zone";
+              if (g.dur < 1800) return "short";
+              return true;
+            } },
+          { task: "快速点捏<span class='hl'>右脸蛋</span>", sub: "啪一下就松手，要快",
+            rings: ["right"],
+            check: function (g) {
+              if (zoneOf(g.x, g.y) !== "right") return "zone";
+              if (g.dur > 480) return "slow";
+              if (g.maxDeform < 0.09) return "light";
+              return true;
+            } },
+          { task: "<span class='hl'>两根手指</span>一起捏", sub: "左右开弓，捏扁它",
+            rings: ["left", "right"],
+            check: function (g) {
+              if (g.peak < 2) return "fingers";
+              if (g.maxDeform < 0.16) return "light";
+              return true;
+            } },
+          { task: "按住<span class='hl'>揉一揉</span>", sub: "别松手，左右来回拖着揉",
+            rings: ["center"],
+            check: function (g) {
+              if (g.path < 260) return "rub";
+              return true;
+            } },
+          { task: "连捏<span class='hl'>正中间</span>三下", sub: "一下、一下、再一下，别停太久",
+            rings: ["center"], combo: 3,
+            check: function (g) {
+              if (zoneOf(g.x, g.y) !== "center") return "zone";
+              if (g.maxDeform < 0.12) return "light";
+              return true;
+            } },
+          { task: "终极捏：<span class='hl'>双指用力</span>捏住别松", sub: "两根手指 + 使劲 + 坚持 2 秒",
+            rings: ["left", "right"],
+            check: function (g) {
+              if (g.peak < 2) return "fingers";
+              if (g.maxDeform < 0.3) return "light";
+              if (g.dur < 1800) return "short";
+              return true;
+            } }
+        ];
+        var SAJIAO = {
+          zone:    ["哎呀，不是那里啦~", "捏错地方了嘛，圈圈那里~", "嗯~ 要捏圈圈里面哦"],
+          hard:    ["太重啦，轻一点嘛~", "哎哟，人家是软的啦~"],
+          light:   ["太轻了，人家没感觉嘛~", "再用力一点点嘛~", "就这点力气呀？哼~"],
+          short:   ["别松手嘛，再坚持一下下~", "还没捏够呢，不许松~"],
+          slow:    ["太慢啦，要啪一下那种~", "快一点嘛，快快快~"],
+          fingers: ["要用两根手指哦~", "一只手不够啦，两根两根~"],
+          rub:     ["揉起来嘛，来回揉~", "别光按着，动一动嘛~"],
+          miss:    ["人家在这里啦~", "捏空了，哼~"]
+        };
+        var HAPPY = ["对啦对啦！就是这样~", "嗯~ 好舒服，压力飞走了", "捏对啦，你最懂人家了", "啵！解压释放~"];
+        var level = 0, comboCount = 0, comboDeadline = 0, finished = false;
+        var speechTimer = null, lastMissAt = 0;
+
+        function showSpeech(text, sajiao) {
+          var s = $("speech");
+          s.textContent = text;
+          s.classList.remove("show", "sajiao");
+          void s.offsetWidth; // 重启动画
+          s.classList.add("show");
+          if (sajiao) s.classList.add("sajiao");
+          clearTimeout(speechTimer);
+          speechTimer = setTimeout(function () { s.classList.remove("show"); }, sajiao ? 1900 : 1600);
+        }
+        function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+        function renderLevel(popTask) {
+          var dots = $("lvDots");
+          dots.innerHTML = "";
+          LEVELS.forEach(function (_, i) {
+            var d = document.createElement("i");
+            if (finished || i < level) d.className = "done";
+            else if (i === level) d.className = "now";
+            dots.appendChild(d);
+          });
+          var task = $("taskText"), sub = $("taskSub");
+          if (finished) {
+            $("lvChip").textContent = "通关啦";
+            task.innerHTML = "全部捏对，<span class='hl'>压力清零</span>！";
+            sub.textContent = "团子已经被你捏得服服帖帖";
+            $("skipBtn").textContent = "再闯一轮";
+            $("ring1").style.display = "none";
+            $("ring2").style.display = "none";
+          } else {
+            var lv = LEVELS[level];
+            $("lvChip").textContent = "第 " + (level + 1) + " / " + LEVELS.length + " 关";
+            task.innerHTML = lv.task;
+            sub.textContent = lv.combo && comboCount > 0
+              ? "已连捏 " + comboCount + " / " + lv.combo + " 下，继续！"
+              : lv.sub;
+            $("skipBtn").textContent = "跳过这关";
+            [1, 2].forEach(function (n) {
+              var ring = $("ring" + n), zone = lv.rings[n - 1];
+              if (zone && mode === "challenge") {
+                ring.style.display = "block";
+                ring.style.left = (ZONES[zone].x / 400 * 100) + "%";
+                ring.style.top = (ZONES[zone].y / 400 * 100) + "%";
+              } else {
+                ring.style.display = "none";
+              }
+            });
+          }
+          if (popTask) {
+            task.classList.remove("pop");
+            void task.offsetWidth;
+            task.classList.add("pop");
+          }
+        }
+
+        function sajiao(reason) {
+          poutUntil = performance.now() + 1100;
+          playWhine();
+          vibrate([25, 45, 25]);
+          showSpeech(pick(SAJIAO[reason] || SAJIAO.zone), true);
+          impulse(Math.random() < 0.5 ? -170 : 170, -60); // 扭一扭躲开
+        }
+
+        function passLevel(g) {
+          var final = level === LEVELS.length - 1;
+          count++;
+          playRelease(level, final);
+          vibrate(final ? [40, 60, 40, 60, 110] : 30);
+          burst(g.x, g.y, final ? 26 : 15);
+          floatWord(g.x, Math.max(70, g.y - 30), final ? "压力大释放！" : "啵——解压！");
+          showSpeech(final ? "全部捏对啦，你最棒了~" : pick(HAPPY), false);
+          relieve(final ? 100 : 12);
+          comboCount = 0;
+          if (final) {
+            finished = true;
+            confetti();
+            toast("闯关成功，压力全部释放");
+          } else {
+            level++;
+          }
+          renderLevel(true);
+          renderStatus();
+        }
+
+        function judgeGesture(g) {
+          if (finished) { // 通关后随便捏，照样给解压声
+            if (g.inside && g.maxDeform > 0.13) {
+              count++; playRelease(4, false); burst(g.x, g.y, 12);
+              floatWord(g.x, g.y); renderStatus();
+            }
+            return;
+          }
+          if (!g.inside || g.maxDeform < 0.05) {
+            var now = performance.now();
+            if (now - lastMissAt > 900) { lastMissAt = now; sajiao("miss"); }
+            return;
+          }
+          var lv = LEVELS[level];
+          var verdict = lv.check(g);
+          if (verdict !== true) {
+            if (lv.combo) comboCount = 0;
+            sajiao(verdict);
+            renderLevel(false);
+            return;
+          }
+          if (lv.combo) {
+            var now2 = performance.now();
+            if (comboCount > 0 && now2 > comboDeadline) comboCount = 0;
+            comboCount++;
+            comboDeadline = now2 + 2600;
+            if (comboCount < lv.combo) {
+              count++;
+              playPop(0.95 + comboCount * 0.18);
+              burst(g.x, g.y, 8);
+              floatWord(g.x, g.y - 24, "第 " + comboCount + " 下");
+              showSpeech("对，就是这样，再来~", false);
+              renderLevel(false);
+              renderStatus();
+              return;
+            }
+          }
+          passLevel(g);
+        }
+
+        $("skipBtn").addEventListener("click", function () {
+          if (finished) {
+            finished = false; level = 0; comboCount = 0;
+            stress = 100; celebrated = false; renderStatus();
+            showSpeech("再来一轮，这次也要捏对哦~", false);
+            playPop(1.15);
+          } else if (level >= LEVELS.length - 1) {
+            finished = true;
+            showSpeech("好吧好吧，算你通关啦~", true);
+            playWhine();
+          } else {
+            level++; comboCount = 0;
+            showSpeech("好吧好吧，下一关~", true);
+            playWhine();
+          }
+          renderLevel(true);
+        });
+
+        /* ---------- tabs ---------- */
+        var tabChallenge = $("tabChallenge"), tabToy = $("tabToy"),
+            tabWrap = $("tabWrap"), wrapPanel = $("wrapPanel");
+        function setMode(next) {
+          mode = next;
+          tabChallenge.setAttribute("aria-selected", next === "challenge" ? "true" : "false");
+          tabToy.setAttribute("aria-selected", next === "toy" ? "true" : "false");
+          tabWrap.setAttribute("aria-selected", next === "wrap" ? "true" : "false");
+          stage.style.display = next === "wrap" ? "none" : "";
+          wrapPanel.classList.toggle("on", next === "wrap");
+          $("challengePanel").classList.toggle("on", next === "challenge");
+          document.querySelector(".chars").style.display = next === "wrap" ? "none" : "";
+          $("bigSqueezeBtn").style.display = next === "toy" ? "" : "none";
+          hint.style.display = next === "challenge" ? "none" : "";
+          stage.setAttribute("aria-label", next === "challenge"
+            ? "闯关捏捏：按上方提示捏团子，捏对才有解压声"
+            : "捏捏团子：按住捏它，或按空格键捏一下");
+          renderLevel(false);
+        }
+        tabChallenge.addEventListener("click", function () { setMode("challenge"); playPop(1.2); });
+        tabToy.addEventListener("click", function () { setMode("toy"); playPop(1.1); });
+        tabWrap.addEventListener("click", function () { setMode("wrap"); playBubble(); });
+
+        setChar(0, false);
+        setMode("challenge");
+      })();
+    </script>
+  </body>
+</html>
