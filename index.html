@@ -152,7 +152,8 @@
       /* ---- mode tabs ---- */
       .tabs {
         display: flex;
-        gap: 6px;
+        gap: 4px;
+        max-width: 100%;
         background: var(--card);
         border: 1px solid var(--card-line);
         border-radius: 999px;
@@ -164,9 +165,9 @@
         color: var(--ink-soft);
         font: inherit;
         font-weight: 900;
-        font-size: 15px;
+        font-size: clamp(13px, 3.9vw, 15px);
         min-height: 38px;
-        padding: 6px 17px;
+        padding: 6px 12px;
         white-space: nowrap;
         border-radius: 999px;
         cursor: pointer;
@@ -308,6 +309,10 @@
         0% { transform: scale(0.82); opacity: 0; }
         100% { transform: scale(1); opacity: 1; }
       }
+
+      .crispy-pct { font-weight: 900; color: var(--accent-deep); font-size: 14px; flex: 1; }
+      .crispy-track { margin: 8px 0 5px; }
+      #crispyFill { width: 0%; }
 
       /* target ring(s) on the toy */
       .target-ring {
@@ -593,7 +598,7 @@
         .track { height: 11px; }
         .count-chip .num { font-size: 21px; }
         .tabs { padding: 4px; }
-        .tabs button { min-height: 34px; font-size: 14px; padding: 5px 15px; }
+        .tabs button { min-height: 34px; font-size: 13.5px; padding: 5px 10px; }
         .challenge { padding: 7px 14px; border-radius: 20px; }
         .challenge .task { font-size: clamp(19px, 5.2vw, 23px); margin-top: 3px; }
         .challenge .task-sub { font-size: 12px; }
@@ -646,6 +651,7 @@
       <div class="tabs" role="tablist" aria-label="玩法">
         <button role="tab" id="tabChallenge" aria-selected="true">闯关捏捏</button>
         <button role="tab" id="tabToy" aria-selected="false">自由捏</button>
+        <button role="tab" id="tabCrispy" aria-selected="false">脆壳捏捏</button>
         <button role="tab" id="tabWrap" aria-selected="false">泡泡纸</button>
       </div>
 
@@ -658,6 +664,17 @@
         </div>
         <p class="task" id="taskText">轻轻捏一下<span class="hl">左脸蛋</span></p>
         <p class="task-sub" id="taskSub">圈圈那里，温柔一点哦</p>
+      </section>
+
+      <!-- crispy shell panel -->
+      <section class="challenge" id="crispyPanel" aria-label="脆壳进度">
+        <div class="lv-row">
+          <span class="lv-chip">脆壳捏捏</span>
+          <span class="crispy-pct" id="crispyPct">蜡壳完整</span>
+          <button class="skip-btn" id="crispyReset">换一只新的</button>
+        </div>
+        <div class="track crispy-track"><div class="fill" id="crispyFill"></div></div>
+        <p class="task-sub" id="crispySub">捏碎蜡壳露出软芯，碎片掉到托盘上还能碾一碾</p>
       </section>
 
       <!-- squishy toy stage -->
@@ -673,6 +690,11 @@
           </defs>
 
           <ellipse id="groundShadow" cx="200" cy="348" rx="105" ry="17" fill="rgba(90,40,60,0.16)" />
+          <g id="tray" style="display:none">
+            <ellipse cx="200" cy="358" rx="132" ry="17" fill="rgba(120,70,90,0.14)" />
+            <ellipse cx="200" cy="353" rx="132" ry="16" fill="rgba(255,255,255,0.5)" stroke="rgba(120,70,90,0.2)" stroke-width="2" />
+            <ellipse cx="200" cy="351" rx="112" ry="12" fill="rgba(120,70,90,0.08)" />
+          </g>
 
           <g id="toyGroup">
             <!-- ears / accessories (toggled per character) -->
@@ -716,6 +738,8 @@
             <ellipse id="shine" cx="152" cy="138" rx="34" ry="20" fill="rgba(255,255,255,0.5)"
                      transform="rotate(-24 152 138)" />
 
+            <g id="shellLayer" style="display:none"></g>
+
             <g id="face">
               <ellipse id="cheekL" cx="138" cy="228" rx="17" ry="10" fill="rgba(255,90,130,0.45)" />
               <ellipse id="cheekR" cx="262" cy="228" rx="17" ry="10" fill="rgba(255,90,130,0.45)" />
@@ -739,6 +763,7 @@
               <ellipse id="mouthO" cx="200" cy="238" rx="11" ry="14" fill="#7c2d42" style="display:none" />
               <ellipse id="tongue" cx="200" cy="246" rx="7" ry="5" fill="#ff8fab" style="display:none" />
             </g>
+            <g id="shardLayer" style="display:none"></g>
           </g>
         </svg>
         <div class="target-ring" id="ring1" style="display:block;left:34%;top:57%"></div>
@@ -817,17 +842,17 @@
         /* ---------- characters ---------- */
         var CHARS = [
           { name: "草莓", acc: "acc-bow",    light: "#ffc2d4", mid: "#ff8fab", deep: "#f96d97",
-            bg: "#ffeef4", accent: "#ff6b97", accentDeep: "#e84e7e", dot: "#ff8fab", ring: "rgba(255,107,151,0.3)" },
+            bg: "#ffeef4", accent: "#ff6b97", accentDeep: "#e84e7e", dot: "#ff8fab", wax: "#ef3e6e", ring: "rgba(255,107,151,0.3)" },
           { name: "薄荷", acc: "acc-leaf",   light: "#b8f4dc", mid: "#5fe3b3", deep: "#2fbf9b",
-            bg: "#e9fbf3", accent: "#2fbf9b", accentDeep: "#149a77", dot: "#5fe3b3", ring: "rgba(47,191,155,0.3)" },
+            bg: "#e9fbf3", accent: "#2fbf9b", accentDeep: "#149a77", dot: "#5fe3b3", wax: "#0ea371", ring: "rgba(47,191,155,0.3)" },
           { name: "柠檬", acc: "acc-star",   light: "#fff3b0", mid: "#ffd93d", deep: "#f5b301",
-            bg: "#fffbe8", accent: "#f5b301", accentDeep: "#c98f00", dot: "#ffd93d", ring: "rgba(245,179,1,0.3)" },
+            bg: "#fffbe8", accent: "#f5b301", accentDeep: "#c98f00", dot: "#ffd93d", wax: "#f59e0b", ring: "rgba(245,179,1,0.3)" },
           { name: "葡萄", acc: "acc-flower", light: "#e3c8ff", mid: "#c084fc", deep: "#9b5de5",
-            bg: "#f5efff", accent: "#9b5de5", accentDeep: "#7c3aed", dot: "#c084fc", ring: "rgba(155,93,229,0.3)" },
+            bg: "#f5efff", accent: "#9b5de5", accentDeep: "#7c3aed", dot: "#c084fc", wax: "#8b5cf6", ring: "rgba(155,93,229,0.3)" },
           { name: "蓝莓", acc: "acc-cap",    light: "#bcd8ff", mid: "#7db4ff", deep: "#4a86e8",
-            bg: "#ecf3ff", accent: "#4a86e8", accentDeep: "#2f66c4", dot: "#7db4ff", ring: "rgba(74,134,232,0.3)" },
+            bg: "#ecf3ff", accent: "#4a86e8", accentDeep: "#2f66c4", dot: "#7db4ff", wax: "#3b82f6", ring: "rgba(74,134,232,0.3)" },
           { name: "奶茶熊", acc: "acc-ears", light: "#f3d3ae", mid: "#e0aa72", deep: "#c4834a",
-            bg: "#fdf3e7", accent: "#c4834a", accentDeep: "#9c6230", dot: "#e0aa72", ring: "rgba(196,131,74,0.3)" }
+            bg: "#fdf3e7", accent: "#c4834a", accentDeep: "#9c6230", dot: "#e0aa72", wax: "#9a5a24", ring: "rgba(196,131,74,0.3)" }
         ];
         var charIdx = 0;
         var charsBox = $("chars");
@@ -861,6 +886,7 @@
           Array.prototype.forEach.call(charsBox.children, function (b, j) {
             b.setAttribute("aria-pressed", j === i ? "true" : "false");
           });
+          if (typeof recolorShell === "function") recolorShell();
           if (pop) { impulse(0, -260); playPop(1.15); burst(200, 150, 8); }
         }
 
@@ -962,6 +988,10 @@
           face.setAttribute("transform",
             "translate(" + (CX + ox) + " " + (CY + oy) + ") scale(" + sx + " " + sy +
             ") translate(" + -CX + " " + -CY + ")");
+          var shellEl = $("shellLayer");
+          if (shellEl) shellEl.setAttribute("transform",
+            "translate(" + (CX + ox) + " " + (CY + oy) + ") scale(" + sx + " " + sy +
+            ") translate(" + -CX + " " + -CY + ")");
           belly.setAttribute("transform",
             "translate(" + ox + " " + oy + ") scale(1 1)");
           shine.setAttribute("transform",
@@ -991,6 +1021,8 @@
           last = now;
           var sub = 3, sdt = dt / sub;
           for (var s = 0; s < sub; s++) step(sdt);
+          if (typeof updateShards === "function") updateShards(dt);
+          if (typeof crispyHoldTick === "function") crispyHoldTick(now);
           render();
           requestAnimationFrame(loop);
         }
@@ -1040,17 +1072,17 @@
           o.connect(g).connect(ctx.destination);
           o.start(t); o.stop(t + dur + 0.05);
         }
-        function noiseBurst(dur, freq, vol) {
+        function noiseBurst(dur, freq, vol, delay, type, q) {
           if (!soundOn) return;
           var ctx = ac(); if (!ctx) return;
-          var t = ctx.currentTime;
+          var t = ctx.currentTime + (delay || 0);
           var len = Math.floor(ctx.sampleRate * dur);
           var buf = ctx.createBuffer(1, len, ctx.sampleRate);
           var data = buf.getChannelData(0);
           for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
           var src = ctx.createBufferSource(); src.buffer = buf;
           var filter = ctx.createBiquadFilter();
-          filter.type = "bandpass"; filter.frequency.value = freq; filter.Q.value = 1.1;
+          filter.type = type || "bandpass"; filter.frequency.value = freq; filter.Q.value = q || 1.1;
           var g = ctx.createGain(); g.gain.value = vol;
           src.connect(filter).connect(g).connect(ctx.destination);
           src.start(t);
@@ -1092,6 +1124,24 @@
         function playBubble() {
           tone(900 + Math.random() * 700, 240, 0.07, "triangle", 0.2);
           noiseBurst(0.045, 2600, 0.14);
+        }
+        /* 脆壳音效：高频噪声小颗粒随机散布 = 蜡壳咔哒/裂纹细响/碎裂脆响 */
+        function playCrackle(intensity) {
+          var n = 2 + Math.round(intensity * 4);
+          for (var i = 0; i < n; i++) {
+            noiseBurst(0.02 + Math.random() * 0.035, 2600 + Math.random() * 3400,
+                       0.05 + intensity * 0.09, i * (0.012 + Math.random() * 0.03), "highpass", 0.7);
+          }
+        }
+        function playCrunch(big) {
+          var n = big ? 9 : 5;
+          for (var i = 0; i < n; i++) {
+            noiseBurst(0.03 + Math.random() * 0.06, 1400 + Math.random() * 3200,
+                       (big ? 0.16 : 0.1) * (1 - i / (n + 2)),
+                       i * (0.015 + Math.random() * 0.035), "bandpass", 0.8);
+          }
+          tone(big ? 210 : 280, 70, big ? 0.22 : 0.14, "sine", big ? 0.22 : 0.13);
+          if (big) noiseBurst(0.3, 900, 0.07, 0.02, "lowpass", 0.6);
         }
         function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
@@ -1216,8 +1266,14 @@
           e.preventDefault();
           if (stage.setPointerCapture) { try { stage.setPointerCapture(e.pointerId); } catch (err) {} }
           var p = toSVG(e);
+          if (mode === "crispy" && p.y > 318 && typeof crushShardAt === "function" && crushShardAt(p.x, p.y)) {
+            if (!hinted) { hinted = true; hint.style.opacity = "0"; }
+            return;
+          }
           var inside = Math.hypot(p.x - center.x, p.y - center.y) < R * 1.25;
-          pointers.set(e.pointerId, { x: p.x, y: p.y, maxDeform: 0, inside: inside, t: performance.now() });
+          pointers.set(e.pointerId, { x: p.x, y: p.y, maxDeform: 0, inside: inside, t: performance.now(),
+                                      crushX: p.x, crushY: p.y });
+          if (mode === "crispy" && inside && typeof damageShellAt === "function") damageShellAt(p.x, p.y, 1.05);
           if (!session) {
             session = { startT: performance.now(), x: p.x, y: p.y, inside: inside,
                         peak: 0, path: 0, maxDeform: 0 };
@@ -1226,6 +1282,7 @@
           if (inside) session.inside = true;
           if (inside) {
             if (mode === "challenge") noiseBurst(0.07, 600, 0.03); // 闯关时先不给解压声
+            else if (mode === "crispy") { /* 脆响由 damageShellAt 发 */ }
             else playSquish(0.5);
             vibrate(12);
             if (!hinted) { hinted = true; hint.style.opacity = "0"; }
@@ -1239,6 +1296,11 @@
           if (pt) {
             if (session) session.path += Math.hypot(p.x - pt.x, p.y - pt.y);
             pt.x = p.x; pt.y = p.y;
+            if (mode === "crispy" && pt.inside && typeof damageShellAt === "function" &&
+                Math.hypot(p.x - pt.crushX, p.y - pt.crushY) > 36) {
+              pt.crushX = p.x; pt.crushY = p.y;
+              damageShellAt(p.x, p.y, 0.7);
+            }
           }
         }
         function release(e) {
@@ -1295,7 +1357,11 @@
           var side = Math.random() < 0.5 ? -1 : 1;
           pointers.set(id, { x: CX + side * R * 0.55, y: CY - 10, maxDeform: 0, inside: true });
           pointers.set(id + "b", { x: CX - side * R * 0.55, y: CY - 10, maxDeform: 0, inside: true });
-          playSquish(0.9); vibrate(25);
+          if (mode === "crispy" && typeof damageShellAt === "function") {
+            damageShellAt(CX + side * 55, CY - 6, 1.25);
+            setTimeout(function () { damageShellAt(CX - side * 55, CY + 14, 1.1); }, 140);
+          } else playSquish(0.9);
+          vibrate(25);
           setTimeout(function () {
             var pt = pointers.get(id);
             pointers.delete(id); pointers.delete(id + "b");
@@ -1636,27 +1702,357 @@
           renderLevel(true);
         });
 
+        /* ---------- 脆壳捏捏 ----------
+           团子外裹一层蜡壳：种子点半平面裁剪出不规则分区（原创实现），
+           捏压让受力区累计损伤 → 出裂纹 → 碎片崩飞落到托盘，
+           露出软芯继续捏；托盘上的碎片点一下还能碾成小块。 */
+        var SVGNS = "http://www.w3.org/2000/svg";
+        var shellLayer = $("shellLayer"), shardLayer = $("shardLayer");
+        var shellPieces = [], shards = [], shellShineEl = null;
+        var shellBroken = 0, shellTotal = 0, shellDone = false, crispySeen = false;
+        var lastCrackSnd = 0, lastHoldTick = 0;
+
+        function shadeColor(hex, f) {
+          var n = parseInt(hex.slice(1), 16);
+          var r = Math.min(255, Math.round(((n >> 16) & 255) * f));
+          var g = Math.min(255, Math.round(((n >> 8) & 255) * f));
+          var b = Math.min(255, Math.round((n & 255) * f));
+          return "rgb(" + r + "," + g + "," + b + ")";
+        }
+        function svgEl(name, attrs) {
+          var el = document.createElementNS(SVGNS, name);
+          for (var k in attrs) el.setAttribute(k, attrs[k]);
+          return el;
+        }
+        function pointsStr(poly) {
+          return poly.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
+        }
+        /* 把多边形裁到“离种子 (mx,my) 更近”的一侧（半平面裁剪） */
+        function clipHalf(poly, mx, my, nx, ny) {
+          var out = [];
+          for (var i = 0; i < poly.length; i++) {
+            var a = poly[i], b = poly[(i + 1) % poly.length];
+            var da = (a[0] - mx) * nx + (a[1] - my) * ny;
+            var db = (b[0] - mx) * nx + (b[1] - my) * ny;
+            if (da <= 0) out.push(a);
+            if ((da < 0 && db > 0) || (da > 0 && db < 0)) {
+              var t = da / (da - db);
+              out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+            }
+          }
+          return out;
+        }
+        function crackD(cx, cy, tx, ty) {
+          var dx = tx - cx, dy = ty - cy;
+          var len = Math.hypot(dx, dy) || 1;
+          var px = -dy / len, py = dx / len;
+          var j1 = (Math.random() - 0.5) * 13, j2 = (Math.random() - 0.5) * 13;
+          return "M" + cx.toFixed(1) + " " + cy.toFixed(1) +
+            " L" + (cx + dx * 0.38 + px * j1).toFixed(1) + " " + (cy + dy * 0.38 + py * j1).toFixed(1) +
+            " L" + (cx + dx * 0.7 + px * j2).toFixed(1) + " " + (cy + dy * 0.7 + py * j2).toFixed(1) +
+            " L" + (cx + dx * 0.94).toFixed(1) + " " + (cy + dy * 0.94).toFixed(1);
+        }
+
+        function buildShell() {
+          shellLayer.innerHTML = "";
+          shardLayer.innerHTML = "";
+          shellPieces = []; shards = [];
+          shellBroken = 0; shellDone = false;
+          var wax = CHARS[charIdx].wax;
+          var seeds = [{ x: CX + (Math.random() - 0.5) * 14, y: CY + (Math.random() - 0.5) * 14 }];
+          [[46, 6], [86, 10], [116, 14]].forEach(function (ring) {
+            var off = Math.random() * Math.PI * 2;
+            for (var i = 0; i < ring[1]; i++) {
+              var a = off + (i / ring[1]) * Math.PI * 2 + (Math.random() - 0.5) * 0.24;
+              var r = ring[0] + (Math.random() - 0.5) * 13;
+              seeds.push({ x: CX + Math.cos(a) * r, y: CY + Math.sin(a) * r });
+            }
+          });
+          var disc = [];
+          for (var d = 0; d < 40; d++) {
+            var da = (d / 40) * Math.PI * 2;
+            disc.push([CX + Math.cos(da) * (R + 2), CY + Math.sin(da) * (R + 2)]);
+          }
+          seeds.forEach(function (seed, si) {
+            var poly = disc.slice();
+            seeds.forEach(function (other, oi) {
+              if (oi === si || !poly.length) return;
+              poly = clipHalf(poly,
+                (seed.x + other.x) / 2, (seed.y + other.y) / 2,
+                other.x - seed.x, other.y - seed.y);
+            });
+            if (poly.length < 3) return;
+            var cx = 0, cy = 0, area2 = 0;
+            poly.forEach(function (p, i) {
+              cx += p[0]; cy += p[1];
+              var q = poly[(i + 1) % poly.length];
+              area2 += p[0] * q[1] - q[0] * p[1];
+            });
+            cx /= poly.length; cy /= poly.length;
+            if (Math.abs(area2) / 2 < 130) return;
+            var distC = Math.hypot(cx - CX, cy - CY) || 1;
+            var shade = 0.9 + Math.random() * 0.18;
+            var g = svgEl("g", {});
+            var polyEl = svgEl("polygon", {
+              points: pointsStr(poly),
+              fill: shadeColor(wax, shade),
+              stroke: "rgba(80,25,45,0.22)", "stroke-width": 1.6, "stroke-linejoin": "round"
+            });
+            g.appendChild(polyEl);
+            var cracks = [];
+            for (var c = 0; c < 2; c++) {
+              var v = poly[Math.floor(Math.random() * poly.length)];
+              var path = svgEl("path", {
+                d: crackD(cx, cy, v[0], v[1]), fill: "none",
+                stroke: "rgba(66,16,36,0.62)", "stroke-width": 1.6,
+                "stroke-linecap": "round", opacity: 0
+              });
+              g.appendChild(path);
+              cracks.push(path);
+            }
+            shellLayer.appendChild(g);
+            shellPieces.push({
+              poly: poly, cx: cx, cy: cy, el: g, polyEl: polyEl, cracks: cracks,
+              shade: shade, dmg: 0, stage: 0, broken: false,
+              dirx: (cx - CX) / distC, diry: (cy - CY) / distC,
+              hp: 2.1 + Math.random() * 1.3 + (distC < 48 ? 0.7 : 0)
+            });
+          });
+          shellTotal = shellPieces.length;
+          shellShineEl = svgEl("ellipse", {
+            cx: 152, cy: 138, rx: 36, ry: 20, fill: "rgba(255,255,255,0.5)",
+            transform: "rotate(-24 152 138)", "pointer-events": "none"
+          });
+          shellLayer.appendChild(shellShineEl);
+          renderCrispy();
+        }
+
+        function recolorShell() {
+          if (!shellPieces.length) return;
+          var wax = CHARS[charIdx].wax;
+          shellPieces.forEach(function (pc) {
+            if (!pc.broken) pc.polyEl.setAttribute("fill",
+              shadeColor(wax, pc.shade * (pc.stage ? 0.95 : 1)));
+          });
+          shards.forEach(function (sh) {
+            sh.el.setAttribute("fill", shadeColor(wax, sh.shade));
+          });
+        }
+
+        function renderCrispy() {
+          var pct = shellTotal ? Math.round(shellBroken / shellTotal * 100) : 0;
+          $("crispyFill").style.width = pct + "%";
+          $("crispyPct").textContent =
+            shellBroken === 0 ? "蜡壳完整" :
+            shellBroken >= shellTotal ? "蜡壳全碎，软芯露出！" :
+            "已碎 " + pct + "% · 还剩 " + (shellTotal - shellBroken) + " 块";
+          $("crispySub").textContent =
+            shellBroken >= shellTotal && shellTotal > 0 ? "软芯随便捏揉，或换一只新的再碎一遍" :
+            shellBroken > 0 ? "咔嚓咔嚓…继续捏，碎片掉托盘上还能碾" :
+            "捏碎蜡壳露出软芯，碎片掉到托盘上还能碾一碾";
+          if (shellShineEl) shellShineEl.setAttribute("opacity",
+            shellTotal ? (0.85 * (1 - shellBroken / shellTotal)).toFixed(2) : 0);
+        }
+
+        function spawnShard(poly, shade, cx, cy, mini) {
+          var el = svgEl("polygon", {
+            points: pointsStr(poly),
+            fill: shadeColor(CHARS[charIdx].wax, shade),
+            stroke: "rgba(80,25,45,0.25)", "stroke-width": 1.4, "stroke-linejoin": "round"
+          });
+          shardLayer.appendChild(el);
+          var distC = Math.hypot(cx - CX, cy - CY) || 1;
+          var sh = {
+            el: el, cx: cx, cy: cy, shade: shade, mini: !!mini, landed: false,
+            x: 0, y: 0, rot: 0,
+            vx: mini ? (Math.random() - 0.5) * 190
+                     : (cx - CX) / distC * (55 + Math.random() * 115) + (Math.random() - 0.5) * 60,
+            vy: mini ? -(85 + Math.random() * 130)
+                     : -(115 + Math.random() * 145) + (cy - CY) / distC * 35,
+            vr: (Math.random() - 0.5) * (mini ? 560 : 400),
+            floorDy: (mini ? 350 + Math.random() * 10 : 343 + Math.random() * 13) - cy
+          };
+          shards.push(sh);
+          if (shards.length > 80) {
+            for (var i = 0; i < shards.length; i++) {
+              if (shards[i].landed && shards[i].mini) {
+                shards[i].el.remove(); shards.splice(i, 1); break;
+              }
+            }
+          }
+          return sh;
+        }
+
+        function updateShards(dt) {
+          if (!shards.length) return;
+          dt = Math.min(dt, 0.033);
+          shards.forEach(function (sh) {
+            if (sh.landed) return;
+            sh.vy += 880 * dt;
+            sh.x += sh.vx * dt;
+            sh.y += sh.vy * dt;
+            sh.rot += sh.vr * dt;
+            if (sh.cx + sh.x < 56) { sh.x = 56 - sh.cx; sh.vx = Math.abs(sh.vx) * 0.55; }
+            if (sh.cx + sh.x > 344) { sh.x = 344 - sh.cx; sh.vx = -Math.abs(sh.vx) * 0.55; }
+            if (sh.y >= sh.floorDy && sh.vy > 0) {
+              sh.y = sh.floorDy;
+              if (sh.vy > 215) {
+                sh.vy *= -0.34; sh.vx *= 0.62; sh.vr *= 0.5;
+                var now = performance.now();
+                if (!sh.mini && now - lastCrackSnd > 90) {
+                  lastCrackSnd = now; playCrackle(0.3);
+                }
+              } else {
+                sh.landed = true; sh.vx = 0; sh.vy = 0; sh.vr = 0;
+              }
+            }
+            sh.el.setAttribute("transform",
+              "translate(" + sh.x.toFixed(1) + " " + sh.y.toFixed(1) + ") rotate(" +
+              sh.rot.toFixed(1) + " " + sh.cx.toFixed(1) + " " + sh.cy.toFixed(1) + ")");
+          });
+        }
+
+        function breakPiece(pc) {
+          pc.broken = true;
+          shellBroken++;
+          pc.el.style.display = "none";
+          spawnShard(pc.poly, pc.shade * 0.97, pc.cx, pc.cy, false);
+          relieve(1.1);
+        }
+
+        function damageShellAt(x, y, power) {
+          lastHoldTick = performance.now();
+          var broke = 0, cracked = false, hit = false;
+          shellPieces.forEach(function (pc) {
+            if (pc.broken) return;
+            var d = Math.hypot(pc.cx - x, pc.cy - y);
+            if (d >= 96) return;
+            var fall = 1 - d / 96;
+            pc.dmg += power * fall * fall * 1.6;
+            hit = true;
+            if (pc.dmg >= pc.hp) { breakPiece(pc); broke++; return; }
+            var stage = pc.dmg >= pc.hp * 0.62 ? 2 : pc.dmg >= pc.hp * 0.3 ? 1 : 0;
+            if (stage > pc.stage) {
+              pc.stage = stage;
+              cracked = true;
+              pc.cracks[0].setAttribute("opacity", stage === 1 ? 0.55 : 0.95);
+              pc.cracks[0].setAttribute("stroke-width", stage === 1 ? 1.6 : 2.3);
+              pc.cracks[1].setAttribute("opacity", stage === 2 ? 0.8 : 0);
+              pc.el.setAttribute("transform", "translate(" +
+                (pc.dirx * stage * 1.7).toFixed(1) + " " + (pc.diry * stage * 1.7).toFixed(1) + ")");
+              pc.polyEl.setAttribute("fill",
+                shadeColor(CHARS[charIdx].wax, pc.shade * (stage === 2 ? 0.92 : 0.96)));
+            }
+          });
+          if (broke) {
+            playCrunch(broke > 1);
+            vibrate(broke > 1 ? [20, 35, 26] : 18);
+            floatWord(x, Math.max(64, y - 22), pick(["咔嚓！", "碎啦！", "脆壳崩开", "咔——"]));
+            renderCrispy();
+            if (shellBroken >= shellTotal && !shellDone) {
+              shellDone = true;
+              confetti();
+              relieve(10);
+              showSpeech("蜡壳全碎啦，软芯任你捏~", false);
+              toast("脆壳全碎，露出软乎乎的内芯");
+              floatWord(CX, 104, "软芯露出！");
+              setTimeout(function () { playRelease(6, true); }, 200);
+              vibrate([40, 60, 40, 60, 110]);
+            }
+          } else if (hit) {
+            var now = performance.now();
+            if (now - lastCrackSnd > 75) {
+              lastCrackSnd = now;
+              playCrackle(Math.min(1, power * (cracked ? 1 : 0.55)));
+            }
+            if (cracked) vibrate(9);
+          }
+        }
+
+        function crispyHoldTick(now) {
+          if (mode !== "crispy" || pointers.size === 0) return;
+          if (now - lastHoldTick < 155) return;
+          pointers.forEach(function (pt) {
+            if (pt.inside) damageShellAt(pt.x, pt.y, 0.4 + deform * 0.55);
+          });
+        }
+
+        /* 托盘上的碎片再点一下：碾成小块 */
+        function crushShardAt(x, y) {
+          var best = null, bestD = 36;
+          shards.forEach(function (sh) {
+            if (!sh.landed || sh.mini) return;
+            var d = Math.hypot(sh.cx + sh.x - x, sh.cy + sh.y - y);
+            if (d < bestD) { bestD = d; best = sh; }
+          });
+          if (!best) return false;
+          var px = best.cx + best.x, py = best.cy + best.y, shade = best.shade;
+          best.el.remove();
+          shards.splice(shards.indexOf(best), 1);
+          var n = 4 + Math.floor(Math.random() * 3);
+          for (var i = 0; i < n; i++) {
+            var a0 = Math.random() * Math.PI * 2, r0 = 6 + Math.random() * 7;
+            var tri = [];
+            for (var k = 0; k < 3; k++) {
+              var a = a0 + k * (Math.PI * 2 / 3) + (Math.random() - 0.5) * 0.7;
+              tri.push([px + Math.cos(a) * r0, py + Math.sin(a) * r0 * 0.8]);
+            }
+            spawnShard(tri, shade * (0.92 + Math.random() * 0.14), px, py, true);
+          }
+          playCrunch(false);
+          vibrate(16);
+          relieve(0.7);
+          burst(x, y, 5);
+          floatWord(x, y - 18, pick(["碾碎啦", "咔嚓咔嚓", "碎成渣渣"]));
+          return true;
+        }
+
+        $("crispyReset").addEventListener("click", function () {
+          buildShell();
+          playCrackle(0.9);
+          impulse(0, -150);
+          showSpeech("新裹了一层脆蜡壳，捏碎它~", false);
+        });
+        buildShell();
+
         /* ---------- tabs ---------- */
         var tabChallenge = $("tabChallenge"), tabToy = $("tabToy"),
+            tabCrispy = $("tabCrispy"),
             tabWrap = $("tabWrap"), wrapPanel = $("wrapPanel");
         function setMode(next) {
           mode = next;
           tabChallenge.setAttribute("aria-selected", next === "challenge" ? "true" : "false");
           tabToy.setAttribute("aria-selected", next === "toy" ? "true" : "false");
+          tabCrispy.setAttribute("aria-selected", next === "crispy" ? "true" : "false");
           tabWrap.setAttribute("aria-selected", next === "wrap" ? "true" : "false");
           stage.style.display = next === "wrap" ? "none" : "";
           wrapPanel.classList.toggle("on", next === "wrap");
           $("challengePanel").classList.toggle("on", next === "challenge");
+          $("crispyPanel").classList.toggle("on", next === "crispy");
+          shellLayer.style.display = next === "crispy" ? "" : "none";
+          shardLayer.style.display = next === "crispy" ? "" : "none";
+          $("tray").style.display = next === "crispy" ? "" : "none";
           document.querySelector(".chars").style.display = next === "wrap" ? "none" : "";
-          $("bigSqueezeBtn").style.display = next === "toy" ? "" : "none";
+          $("bigSqueezeBtn").style.display = (next === "toy" || next === "crispy") ? "" : "none";
+          if (next === "crispy" && !crispySeen) {
+            crispySeen = true; hinted = false;
+            showSpeech("人家裹了脆蜡壳，捏碎试试~", false);
+          }
+          hint.textContent = next === "crispy"
+            ? "👆 捏碎蜡壳，碎片掉下来还能碾一碾"
+            : "👆 按住捏它试试（两根手指一起捏更带劲）";
           hint.style.display = next === "challenge" ? "none" : "";
+          hint.style.opacity = hinted ? "0" : "1";
           stage.setAttribute("aria-label", next === "challenge"
             ? "闯关捏捏：按上方提示捏团子，捏对才有解压声"
+            : next === "crispy"
+            ? "脆壳捏捏：捏碎蜡壳露出软芯，托盘上的碎片还能碾碎"
             : "捏捏团子：按住捏它，或按空格键捏一下");
           renderLevel(false);
         }
         tabChallenge.addEventListener("click", function () { setMode("challenge"); playPop(1.2); });
         tabToy.addEventListener("click", function () { setMode("toy"); playPop(1.1); });
+        tabCrispy.addEventListener("click", function () { setMode("crispy"); playCrackle(0.8); });
         tabWrap.addEventListener("click", function () { setMode("wrap"); playBubble(); });
 
         setChar(0, false);
