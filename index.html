@@ -231,6 +231,13 @@
         will-change: transform, opacity;
         z-index: 5;
       }
+      /* 碎玻璃特效层：蛛网裂纹/星芒闪光，transform 以自身中心为原点 */
+      #glassFxLayer { pointer-events: none; }
+      #glassFxLayer .glass-fx {
+        transform-box: fill-box;
+        transform-origin: center;
+        will-change: transform, opacity;
+      }
       .float-word {
         position: absolute;
         pointer-events: none;
@@ -844,11 +851,11 @@
       <section class="challenge" id="crispyPanel" aria-label="脆壳进度">
         <div class="lv-row">
           <span class="lv-chip">脆壳捏捏</span>
-          <span class="crispy-pct" id="crispyPct">蜡壳完整</span>
+          <span class="crispy-pct" id="crispyPct">玻璃壳完整</span>
           <button class="skip-btn" id="crispyReset">换一只新的</button>
         </div>
         <div class="track crispy-track"><div class="fill" id="crispyFill"></div></div>
-        <p class="task-sub" id="crispySub">捏碎蜡壳露出软芯，碎片掉到托盘上还能碾一碾</p>
+        <p class="task-sub" id="crispySub">捏碎玻璃壳露出软芯，玻璃碴掉到托盘上还能碾一碾</p>
       </section>
 
       <!-- squishy toy stage -->
@@ -861,6 +868,7 @@
               <stop id="gradMid" offset="55%" stop-color="#ff8fab" />
               <stop id="gradDeep" offset="100%" stop-color="#f96d97" />
             </radialGradient>
+            <clipPath id="shellClip"><circle cx="200" cy="208" r="123" /></clipPath>
           </defs>
 
           <ellipse id="groundShadow" cx="200" cy="348" rx="105" ry="17" fill="rgba(90,40,60,0.16)" />
@@ -938,6 +946,7 @@
               <ellipse id="tongue" cx="200" cy="246" rx="7" ry="5" fill="#ff8fab" style="display:none" />
             </g>
             <g id="shardLayer" style="display:none"></g>
+            <g id="glassFxLayer" style="display:none"></g>
           </g>
         </svg>
         <div class="target-ring" id="ring1" style="display:block;left:34%;top:57%"></div>
@@ -960,7 +969,7 @@
         <div class="hall-head">
           <div class="hall-title">
             <b id="hallToyName">脆皮捏捏</b>
-            <span id="hallToyDesc">黏土芯裹一层蜡壳，捏碎它咔嚓咔嚓</span>
+            <span id="hallToyDesc">黏土芯裹一层玻璃壳，捏碎它哗啦哗啦</span>
           </div>
           <button class="pill-btn" id="hallReset">↺ 换一只新的</button>
         </div>
@@ -1331,23 +1340,52 @@
           tone(900 + Math.random() * 700, 240, 0.07, "triangle", 0.2);
           noiseBurst(0.045, 2600, 0.14);
         }
-        /* 脆壳音效：高频噪声小颗粒随机散布 = 蜡壳咔哒/裂纹细响/碎裂脆响 */
-        function playCrackle(intensity) {
-          var n = 2 + Math.round(intensity * 4);
+        /* 碎玻璃音效（全合成）：玻璃碴互相碰撞的高频叮当——
+           随机高音正弦衰减 + 泛音，音高越高越“玻璃” */
+        var GLASS_NOTES = [2637, 3136, 3729, 4435, 5274, 6272, 7459, 8372, 9878];
+        function playGlassTinkle(n, vol, spread) {
           for (var i = 0; i < n; i++) {
-            noiseBurst(0.02 + Math.random() * 0.035, 2600 + Math.random() * 3400,
-                       0.05 + intensity * 0.09, i * (0.012 + Math.random() * 0.03), "highpass", 0.7);
+            var f = GLASS_NOTES[Math.floor(Math.random() * GLASS_NOTES.length)] *
+                    (0.94 + Math.random() * 0.12);
+            var d = Math.random() * (spread || 0.22);
+            var v = (vol || 0.05) * (0.55 + Math.random() * 0.7) *
+                    (1 - d / ((spread || 0.22) + 0.25));
+            tone(f, f * 0.985, 0.16 + Math.random() * 0.3, "sine", Math.max(0.008, v), d);
+            if (Math.random() < 0.45)  /* 泛音让叮当更亮、更脆 */
+              tone(f * 1.51, f * 1.49, 0.09 + Math.random() * 0.12, "sine", v * 0.4, d);
           }
         }
-        function playCrunch(big) {
-          var n = big ? 9 : 5;
+        /* 裂纹蔓延细响：一串极短的高频咔嚓 + 一两声细叮 */
+        function playCrackle(intensity) {
+          var n = 4 + Math.round(intensity * 7);
           for (var i = 0; i < n; i++) {
-            noiseBurst(0.03 + Math.random() * 0.06, 1400 + Math.random() * 3200,
-                       (big ? 0.16 : 0.1) * (1 - i / (n + 2)),
-                       i * (0.015 + Math.random() * 0.035), "bandpass", 0.8);
+            noiseBurst(0.008 + Math.random() * 0.018, 5200 + Math.random() * 4200,
+                       (0.035 + intensity * 0.075) * (1 - i / (n + 3)),
+                       i * (0.014 + Math.random() * 0.032), "highpass", 0.8);
           }
-          tone(big ? 210 : 280, 70, big ? 0.22 : 0.14, "sine", big ? 0.22 : 0.13);
-          if (big) noiseBurst(0.3, 900, 0.07, 0.02, "lowpass", 0.6);
+          playGlassTinkle(1 + Math.round(intensity * 2), 0.022 + intensity * 0.02, 0.16);
+        }
+        /* 玻璃崩裂「哗啦」：初始脆 snap + 高频噪声瀑布 + 叮当雨，
+           力度越大层数越多、叮当拖得越久 */
+        function playCrunch(big) {
+          var power = typeof big === "number" ? Math.max(0.3, Math.min(1.6, big))
+                                              : (big ? 1.25 : 0.75);
+          noiseBurst(0.045, 6800, 0.16 + power * 0.08, 0, "highpass", 0.7);   // 脆 snap
+          noiseBurst(0.09, 3400, 0.1 + power * 0.06, 0.008, "bandpass", 0.7); // 哗啦主体
+          var n = Math.round(7 + power * 9);
+          for (var i = 0; i < n; i++) {
+            noiseBurst(0.012 + Math.random() * 0.04, 4200 + Math.random() * 5200,
+                       (0.05 + power * 0.07) * (1 - i / (n + 4)),
+                       0.01 + i * (0.012 + Math.random() * 0.03), "highpass", 0.8);
+          }
+          playGlassTinkle(Math.round(5 + power * 8), 0.035 + power * 0.03, 0.2 + power * 0.22);
+          tone(190, 72, 0.16, "sine", 0.07 + power * 0.05);  // 一点点低频垫底，不抢玻璃声
+        }
+        /* 碎片落地 / 二次碾碎：细碎叮当 */
+        function playGlassLand(strength) {
+          var s = strength || 0.5;
+          noiseBurst(0.02, 6000 + Math.random() * 3000, 0.04 + s * 0.05, 0, "highpass", 0.8);
+          playGlassTinkle(2 + Math.round(s * 4), 0.02 + s * 0.025, 0.14);
         }
         function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
@@ -1908,23 +1946,17 @@
           renderLevel(true);
         });
 
-        /* ---------- 脆壳捏捏 ----------
-           团子外裹一层蜡壳：种子点半平面裁剪出不规则分区（原创实现），
-           捏压让受力区累计损伤 → 出裂纹 → 碎片崩飞落到托盘，
-           露出软芯继续捏；托盘上的碎片点一下还能碾成小块。 */
+        /* ---------- 脆壳捏捏（碎玻璃版） ----------
+           团子外裹一层彩色玻璃壳：种子点半平面裁剪出不规则分区（原创实现），
+           捏压让受力点先炸开蛛网裂纹并逐步蔓延 → 玻璃碴崩飞旋转闪烁落到托盘，
+           露出软芯继续捏；托盘上的玻璃碴点一下还能碾成细渣。 */
         var SVGNS = "http://www.w3.org/2000/svg";
-        var shellLayer = $("shellLayer"), shardLayer = $("shardLayer");
+        var shellLayer = $("shellLayer"), shardLayer = $("shardLayer"),
+            glassFxLayer = $("glassFxLayer");
         var shellPieces = [], shards = [], shellShineEl = null;
         var shellBroken = 0, shellTotal = 0, shellDone = false, crispySeen = false;
         var lastCrackSnd = 0, lastHoldTick = 0;
 
-        function shadeColor(hex, f) {
-          var n = parseInt(hex.slice(1), 16);
-          var r = Math.min(255, Math.round(((n >> 16) & 255) * f));
-          var g = Math.min(255, Math.round(((n >> 8) & 255) * f));
-          var b = Math.min(255, Math.round((n & 255) * f));
-          return "rgb(" + r + "," + g + "," + b + ")";
-        }
         function svgEl(name, attrs) {
           var el = document.createElementNS(SVGNS, name);
           for (var k in attrs) el.setAttribute(k, attrs[k]);
@@ -1948,20 +1980,149 @@
           }
           return out;
         }
-        function crackD(cx, cy, tx, ty) {
-          var dx = tx - cx, dy = ty - cy;
-          var len = Math.hypot(dx, dy) || 1;
-          var px = -dy / len, py = dx / len;
-          var j1 = (Math.random() - 0.5) * 13, j2 = (Math.random() - 0.5) * 13;
-          return "M" + cx.toFixed(1) + " " + cy.toFixed(1) +
-            " L" + (cx + dx * 0.38 + px * j1).toFixed(1) + " " + (cy + dy * 0.38 + py * j1).toFixed(1) +
-            " L" + (cx + dx * 0.7 + px * j2).toFixed(1) + " " + (cy + dy * 0.7 + py * j2).toFixed(1) +
-            " L" + (cx + dx * 0.94).toFixed(1) + " " + (cy + dy * 0.94).toFixed(1);
+        /* 玻璃色：角色色向白混（通透感）+ 半透明，裂得越狠越泛白 */
+        function glassFill(hex, shade, alpha, whiten) {
+          var n = parseInt(hex.slice(1), 16);
+          var w = whiten == null ? 0.34 : whiten;
+          function ch(v) {
+            v = Math.min(255, v * shade);
+            return Math.round(v + (255 - v) * w);
+          }
+          return "rgba(" + ch((n >> 16) & 255) + "," + ch((n >> 8) & 255) + "," +
+                 ch(n & 255) + "," + alpha + ")";
+        }
+        /* 蛛网裂纹组：放射线 + 两圈同心折线，白线压暗线 = 玻璃裂纹的反光 */
+        function webGroup(cx, cy, poly, scale) {
+          var pts = poly.map(function (v) {
+            var jx = (Math.random() - 0.5) * 5, jy = (Math.random() - 0.5) * 5;
+            return [cx + (v[0] - cx) * scale + jx, cy + (v[1] - cy) * scale + jy];
+          });
+          var d = "";
+          pts.forEach(function (p) {
+            var mx = cx + (p[0] - cx) * 0.52 + (Math.random() - 0.5) * 6;
+            var my = cy + (p[1] - cy) * 0.52 + (Math.random() - 0.5) * 6;
+            d += "M" + cx.toFixed(1) + " " + cy.toFixed(1) +
+                 " L" + mx.toFixed(1) + " " + my.toFixed(1) +
+                 " L" + p[0].toFixed(1) + " " + p[1].toFixed(1) + " ";
+          });
+          [0.42, 0.74, 1].forEach(function (f) {
+            pts.forEach(function (p, i) {
+              var qx = cx + (p[0] - cx) * f, qy = cy + (p[1] - cy) * f;
+              d += (i === 0 ? "M" : "L") + qx.toFixed(1) + " " + qy.toFixed(1) + " ";
+            });
+            d += "Z ";
+          });
+          var g = svgEl("g", { opacity: 0, "pointer-events": "none" });
+          g.appendChild(svgEl("path", {
+            d: d, fill: "none", stroke: "rgba(70,25,45,0.35)", "stroke-width": 2.4,
+            "stroke-linecap": "round", "stroke-linejoin": "round"
+          }));
+          g.appendChild(svgEl("path", {
+            d: d, fill: "none", stroke: "rgba(255,255,255,0.95)", "stroke-width": 1.15,
+            "stroke-linecap": "round", "stroke-linejoin": "round"
+          }));
+          return g;
+        }
+        /* ---- 碎玻璃特效：受力点蛛网 / 崩裂闪光星芒 / 飞溅小碴 ---- */
+        function fxAnimate(el, frames, dur) {
+          glassFxLayer.appendChild(el);
+          while (glassFxLayer.children.length > 110) glassFxLayer.firstChild.remove();
+          if (el.animate) {
+            el.animate(frames, { duration: dur, easing: "cubic-bezier(0.17,0.67,0.3,1)" })
+              .onfinish = function () { el.remove(); };
+          } else {
+            setTimeout(function () { el.remove(); }, dur);
+          }
+        }
+        function impactWeb(x, y, radius) {
+          var rays = 10 + Math.floor(Math.random() * 4), rings = [[], [], []];
+          var d = "", base = Math.random() * Math.PI * 2;
+          for (var i = 0; i < rays; i++) {
+            var a = base + (i / rays) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+            var len = radius * (0.55 + Math.random() * 0.75);
+            var px = 0, py = 0;
+            [0.34, 0.63, 1].forEach(function (f, fi) {
+              var aa = a + (Math.random() - 0.5) * 0.22 * f;
+              px = Math.cos(aa) * len * f; py = Math.sin(aa) * len * f;
+              rings[fi].push([px, py]);
+              d += (fi === 0 ? "M0 0 L" : "L") + px.toFixed(1) + " " + py.toFixed(1) + " ";
+            });
+          }
+          rings.forEach(function (ring) {
+            ring.forEach(function (p, i) {
+              d += (i === 0 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1) + " ";
+            });
+            d += "Z ";
+          });
+          var g = svgEl("g", { "class": "glass-fx", "pointer-events": "none" });
+          g.appendChild(svgEl("path", {
+            d: d, fill: "none", stroke: "rgba(70,25,45,0.32)", "stroke-width": 2.6,
+            "stroke-linecap": "round", "stroke-linejoin": "round"
+          }));
+          g.appendChild(svgEl("path", {
+            d: d, fill: "none", stroke: "rgba(255,255,255,0.96)", "stroke-width": 1.3,
+            "stroke-linecap": "round", "stroke-linejoin": "round"
+          }));
+          fxAnimate(g, [
+            { transform: "translate(" + x + "px," + y + "px) scale(0.22)", opacity: 0.95 },
+            { transform: "translate(" + x + "px," + y + "px) scale(1)", opacity: 0.9, offset: 0.45 },
+            { transform: "translate(" + x + "px," + y + "px) scale(1.06)", opacity: 0 }
+          ], 680);
+        }
+        function starD(r) {
+          var s = (r * 0.2).toFixed(1);
+          return "M0 " + (-r) + " L" + s + " " + (-s) + " L" + r + " 0 L" + s + " " + s +
+                 " L0 " + r + " L" + (-s) + " " + s + " L" + (-r) + " 0 L" + (-s) + " " + (-s) + " Z";
+        }
+        function glassSparkle(x, y, n) {
+          for (var i = 0; i < n; i++) {
+            var sx = x + (Math.random() - 0.5) * 56, sy = y + (Math.random() - 0.5) * 44;
+            var star = svgEl("path", {
+              d: starD(6 + Math.random() * 9), "class": "glass-fx",
+              fill: Math.random() < 0.3 ? "#bfe9ff" : "#ffffff", "pointer-events": "none"
+            });
+            var rot = Math.random() * 90 - 45;
+            fxAnimate(star, [
+              { transform: "translate(" + sx + "px," + sy + "px) scale(0) rotate(0deg)", opacity: 0 },
+              { transform: "translate(" + sx + "px," + (sy - 6) + "px) scale(1) rotate(" + rot + "deg)", opacity: 1, offset: 0.4 },
+              { transform: "translate(" + sx + "px," + (sy - 13) + "px) scale(0.15) rotate(" + (rot * 1.8) + "deg)", opacity: 0 }
+            ], 460 + Math.random() * 320);
+          }
+        }
+        function glassBurst(x, y, big) {
+          var flash = svgEl("circle", {
+            cx: 0, cy: 0, r: big ? 36 : 23, "class": "glass-fx",
+            fill: "rgba(255,255,255,0.6)", "pointer-events": "none"
+          });
+          fxAnimate(flash, [
+            { transform: "translate(" + x + "px," + y + "px) scale(0.35)", opacity: 0.85 },
+            { transform: "translate(" + x + "px," + y + "px) scale(1.7)", opacity: 0 }
+          ], 330);
+          glassSparkle(x, y, big ? 8 : 5);
+          var wax = CHARS[charIdx].wax, n = big ? 15 : 9;
+          for (var i = 0; i < n; i++) {
+            var r = 3.5 + Math.random() * (big ? 9 : 6.5);
+            var tri = svgEl("polygon", {
+              points: "0," + (-r) + " " + (r * 0.75).toFixed(1) + "," + (r * 0.6).toFixed(1) +
+                      " " + (-r * 0.7).toFixed(1) + "," + (r * 0.45).toFixed(1),
+              "class": "glass-fx", "pointer-events": "none",
+              fill: glassFill(wax, 0.95 + Math.random() * 0.2, 0.85, 0.45),
+              stroke: "rgba(255,255,255,0.95)", "stroke-width": 1
+            });
+            var a = Math.random() * Math.PI * 2, dist = 42 + Math.random() * (big ? 105 : 70);
+            var dx = Math.cos(a) * dist, dy = Math.sin(a) * dist * 0.8 + 34;
+            var rot = (Math.random() - 0.5) * 640;
+            fxAnimate(tri, [
+              { transform: "translate(" + x + "px," + y + "px) rotate(0deg)", opacity: 1 },
+              { transform: "translate(" + (x + dx) + "px," + (y + dy) + "px) rotate(" + rot + "deg)", opacity: 0 }
+            ], 540 + Math.random() * 380);
+          }
         }
 
         function buildShell() {
           shellLayer.innerHTML = "";
           shardLayer.innerHTML = "";
+          glassFxLayer.innerHTML = "";
           shellPieces = []; shards = [];
           shellBroken = 0; shellDone = false;
           var wax = CHARS[charIdx].wax;
@@ -2001,21 +2162,27 @@
             var g = svgEl("g", {});
             var polyEl = svgEl("polygon", {
               points: pointsStr(poly),
-              fill: shadeColor(wax, shade),
-              stroke: "rgba(80,25,45,0.22)", "stroke-width": 1.6, "stroke-linejoin": "round"
+              fill: glassFill(wax, shade, 0.64),
+              stroke: "rgba(255,255,255,0.9)", "stroke-width": 1.3, "stroke-linejoin": "round"
             });
             g.appendChild(polyEl);
-            var cracks = [];
-            for (var c = 0; c < 2; c++) {
-              var v = poly[Math.floor(Math.random() * poly.length)];
-              var path = svgEl("path", {
-                d: crackD(cx, cy, v[0], v[1]), fill: "none",
-                stroke: "rgba(66,16,36,0.62)", "stroke-width": 1.6,
-                "stroke-linecap": "round", opacity: 0
-              });
-              g.appendChild(path);
-              cracks.push(path);
-            }
+            /* 玻璃切面高光：一块亮面 + 一条棱光，壳面立刻通透起来 */
+            var ei = Math.floor(Math.random() * poly.length);
+            var ea = poly[ei], eb = poly[(ei + 1) % poly.length];
+            g.appendChild(svgEl("polygon", {
+              points: pointsStr([[cx, cy], ea, eb]),
+              fill: "rgba(255,255,255," + (0.1 + Math.random() * 0.17).toFixed(2) + ")",
+              "pointer-events": "none"
+            }));
+            g.appendChild(svgEl("path", {
+              d: "M" + ea[0].toFixed(1) + " " + ea[1].toFixed(1) +
+                 " L" + eb[0].toFixed(1) + " " + eb[1].toFixed(1),
+              stroke: "rgba(255,255,255,0.55)", "stroke-width": 1.1,
+              "stroke-linecap": "round", fill: "none", "pointer-events": "none"
+            }));
+            /* 两级蛛网：先小网（裂纹初现），再整块大网（濒临崩裂） */
+            var cracks = [webGroup(cx, cy, poly, 0.56), webGroup(cx, cy, poly, 0.99)];
+            cracks.forEach(function (w) { g.appendChild(w); });
             shellLayer.appendChild(g);
             shellPieces.push({
               poly: poly, cx: cx, cy: cy, el: g, polyEl: polyEl, cracks: cracks,
@@ -2025,10 +2192,18 @@
             });
           });
           shellTotal = shellPieces.length;
-          shellShineEl = svgEl("ellipse", {
+          /* 玻璃反光带：两条斜切的透亮光带 + 高光椭圆，随碎裂进度淡出 */
+          shellShineEl = svgEl("g", { "pointer-events": "none", "clip-path": "url(#shellClip)" });
+          shellShineEl.appendChild(svgEl("polygon", {
+            points: "118,64 168,64 104,352 66,352", fill: "rgba(255,255,255,0.20)"
+          }));
+          shellShineEl.appendChild(svgEl("polygon", {
+            points: "182,64 198,64 134,352 120,352", fill: "rgba(255,255,255,0.13)"
+          }));
+          shellShineEl.appendChild(svgEl("ellipse", {
             cx: 152, cy: 138, rx: 36, ry: 20, fill: "rgba(255,255,255,0.5)",
-            transform: "rotate(-24 152 138)", "pointer-events": "none"
-          });
+            transform: "rotate(-24 152 138)"
+          }));
           shellLayer.appendChild(shellShineEl);
           renderCrispy();
         }
@@ -2038,10 +2213,11 @@
           var wax = CHARS[charIdx].wax;
           shellPieces.forEach(function (pc) {
             if (!pc.broken) pc.polyEl.setAttribute("fill",
-              shadeColor(wax, pc.shade * (pc.stage ? 0.95 : 1)));
+              glassFill(wax, pc.shade, pc.stage === 2 ? 0.52 : pc.stage ? 0.58 : 0.64,
+                        pc.stage === 2 ? 0.58 : pc.stage ? 0.46 : 0.34));
           });
           shards.forEach(function (sh) {
-            sh.el.setAttribute("fill", shadeColor(wax, sh.shade));
+            if (sh.polyEl) sh.polyEl.setAttribute("fill", glassFill(wax, sh.shade, 0.72, 0.4));
           });
         }
 
@@ -2049,37 +2225,47 @@
           var pct = shellTotal ? Math.round(shellBroken / shellTotal * 100) : 0;
           $("crispyFill").style.width = pct + "%";
           $("crispyPct").textContent =
-            shellBroken === 0 ? "蜡壳完整" :
-            shellBroken >= shellTotal ? "蜡壳全碎，软芯露出！" :
+            shellBroken === 0 ? "玻璃壳完整" :
+            shellBroken >= shellTotal ? "玻璃壳全碎，软芯露出！" :
             "已碎 " + pct + "% · 还剩 " + (shellTotal - shellBroken) + " 块";
           $("crispySub").textContent =
             shellBroken >= shellTotal && shellTotal > 0 ? "软芯随便捏揉，或换一只新的再碎一遍" :
-            shellBroken > 0 ? "咔嚓咔嚓…继续捏，碎片掉托盘上还能碾" :
-            "捏碎蜡壳露出软芯，碎片掉到托盘上还能碾一碾";
+            shellBroken > 0 ? "哗啦哗啦…继续捏，玻璃碴掉托盘上还能碾" :
+            "捏碎玻璃壳露出软芯，玻璃碴掉到托盘上还能碾一碾";
           if (shellShineEl) shellShineEl.setAttribute("opacity",
             shellTotal ? (0.85 * (1 - shellBroken / shellTotal)).toFixed(2) : 0);
         }
 
         function spawnShard(poly, shade, cx, cy, mini) {
-          var el = svgEl("polygon", {
+          /* 玻璃碴：半透明主体 + 亮切面 + 白色锐边，旋转时闪烁 */
+          var el = svgEl("g", {});
+          var polyEl = svgEl("polygon", {
             points: pointsStr(poly),
-            fill: shadeColor(CHARS[charIdx].wax, shade),
-            stroke: "rgba(80,25,45,0.25)", "stroke-width": 1.4, "stroke-linejoin": "round"
+            fill: glassFill(CHARS[charIdx].wax, shade, 0.72, 0.4),
+            stroke: "rgba(255,255,255,0.95)", "stroke-width": 1.4, "stroke-linejoin": "round"
           });
+          el.appendChild(polyEl);
+          if (poly.length >= 3) {
+            var ei = Math.floor(Math.random() * poly.length);
+            el.appendChild(svgEl("polygon", {
+              points: pointsStr([[cx, cy], poly[ei], poly[(ei + 1) % poly.length]]),
+              fill: "rgba(255,255,255,0.38)", "pointer-events": "none"
+            }));
+          }
           shardLayer.appendChild(el);
           var distC = Math.hypot(cx - CX, cy - CY) || 1;
           var sh = {
-            el: el, cx: cx, cy: cy, shade: shade, mini: !!mini, landed: false,
+            el: el, polyEl: polyEl, cx: cx, cy: cy, shade: shade, mini: !!mini, landed: false,
             x: 0, y: 0, rot: 0,
-            vx: mini ? (Math.random() - 0.5) * 190
-                     : (cx - CX) / distC * (55 + Math.random() * 115) + (Math.random() - 0.5) * 60,
-            vy: mini ? -(85 + Math.random() * 130)
-                     : -(115 + Math.random() * 145) + (cy - CY) / distC * 35,
-            vr: (Math.random() - 0.5) * (mini ? 560 : 400),
+            vx: mini ? (Math.random() - 0.5) * 250
+                     : (cx - CX) / distC * (85 + Math.random() * 150) + (Math.random() - 0.5) * 80,
+            vy: mini ? -(110 + Math.random() * 170)
+                     : -(160 + Math.random() * 175) + (cy - CY) / distC * 40,
+            vr: (Math.random() - 0.5) * (mini ? 860 : 640),
             floorDy: (mini ? 350 + Math.random() * 10 : 343 + Math.random() * 13) - cy
           };
           shards.push(sh);
-          if (shards.length > 80) {
+          if (shards.length > 140) {
             for (var i = 0; i < shards.length; i++) {
               if (shards[i].landed && shards[i].mini) {
                 shards[i].el.remove(); shards.splice(i, 1); break;
@@ -2094,7 +2280,7 @@
           dt = Math.min(dt, 0.033);
           shards.forEach(function (sh) {
             if (sh.landed) return;
-            sh.vy += 880 * dt;
+            sh.vy += 1080 * dt;
             sh.x += sh.vx * dt;
             sh.y += sh.vy * dt;
             sh.rot += sh.vr * dt;
@@ -2102,14 +2288,21 @@
             if (sh.cx + sh.x > 344) { sh.x = 344 - sh.cx; sh.vx = -Math.abs(sh.vx) * 0.55; }
             if (sh.y >= sh.floorDy && sh.vy > 0) {
               sh.y = sh.floorDy;
-              if (sh.vy > 215) {
-                sh.vy *= -0.34; sh.vx *= 0.62; sh.vr *= 0.5;
-                var now = performance.now();
-                if (!sh.mini && now - lastCrackSnd > 90) {
-                  lastCrackSnd = now; playCrackle(0.3);
+              var now = performance.now();
+              if (sh.vy > 200) {
+                /* 玻璃碴砸托盘：弹跳 + 叮当 + 一闪 */
+                var hitV = sh.vy;
+                sh.vy *= -0.42; sh.vx *= 0.6; sh.vr *= 0.55;
+                if (now - lastCrackSnd > 80) {
+                  lastCrackSnd = now;
+                  playGlassLand(Math.min(1, hitV / 620));
                 }
+                if (!sh.mini) glassSparkle(sh.cx + sh.x, sh.cy + sh.y - 6, 2);
               } else {
                 sh.landed = true; sh.vx = 0; sh.vy = 0; sh.vr = 0;
+                if (now - lastCrackSnd > 110) {
+                  lastCrackSnd = now; playGlassLand(0.28);
+                }
               }
             }
             sh.el.setAttribute("transform",
@@ -2123,12 +2316,23 @@
           shellBroken++;
           pc.el.style.display = "none";
           spawnShard(pc.poly, pc.shade * 0.97, pc.cx, pc.cy, false);
+          /* 大片崩开时带出一把细玻璃渣，大小不一才像真碎玻璃 */
+          var n = 3 + Math.floor(Math.random() * 4);
+          for (var i = 0; i < n; i++) {
+            var a0 = Math.random() * Math.PI * 2, r0 = 4.5 + Math.random() * 7.5;
+            var tri = [];
+            for (var k = 0; k < 3; k++) {
+              var a = a0 + k * (Math.PI * 2 / 3) + (Math.random() - 0.5) * 0.9;
+              tri.push([pc.cx + Math.cos(a) * r0, pc.cy + Math.sin(a) * r0]);
+            }
+            spawnShard(tri, pc.shade * (0.92 + Math.random() * 0.16), pc.cx, pc.cy, true);
+          }
           relieve(1.1);
         }
 
         function damageShellAt(x, y, power) {
           lastHoldTick = performance.now();
-          var broke = 0, cracked = false, hit = false;
+          var broke = 0, cracked = false, hit = false, maxStage = 0;
           shellPieces.forEach(function (pc) {
             if (pc.broken) return;
             var d = Math.hypot(pc.cx - x, pc.cy - y);
@@ -2141,37 +2345,45 @@
             if (stage > pc.stage) {
               pc.stage = stage;
               cracked = true;
-              pc.cracks[0].setAttribute("opacity", stage === 1 ? 0.55 : 0.95);
-              pc.cracks[0].setAttribute("stroke-width", stage === 1 ? 1.6 : 2.3);
-              pc.cracks[1].setAttribute("opacity", stage === 2 ? 0.8 : 0);
+              if (stage > maxStage) maxStage = stage;
+              /* 蛛网逐级蔓延：小网先亮，大网随后整块铺开，壳面泛白 */
+              pc.cracks[0].setAttribute("opacity", stage === 1 ? 0.8 : 1);
+              pc.cracks[1].setAttribute("opacity", stage === 2 ? 0.95 : 0);
               pc.el.setAttribute("transform", "translate(" +
                 (pc.dirx * stage * 1.7).toFixed(1) + " " + (pc.diry * stage * 1.7).toFixed(1) + ")");
               pc.polyEl.setAttribute("fill",
-                shadeColor(CHARS[charIdx].wax, pc.shade * (stage === 2 ? 0.92 : 0.96)));
+                glassFill(CHARS[charIdx].wax, pc.shade, stage === 2 ? 0.52 : 0.58,
+                          stage === 2 ? 0.58 : 0.46));
             }
           });
           if (broke) {
-            playCrunch(broke > 1);
-            vibrate(broke > 1 ? [20, 35, 26] : 18);
-            floatWord(x, Math.max(64, y - 22), pick(["咔嚓！", "碎啦！", "脆壳崩开", "咔——"]));
+            playCrunch(broke > 1 ? 1.4 : 0.9);
+            impactWeb(x, y, broke > 1 ? 88 : 64);
+            glassBurst(x, y, broke > 1);
+            vibrate(broke > 1 ? [14, 28, 20, 28, 26] : [12, 24, 16]);
+            floatWord(x, Math.max(64, y - 22), pick(["哗啦！", "碎玻璃！", "咔嚓——", "崩开啦"]));
             renderCrispy();
             if (shellBroken >= shellTotal && !shellDone) {
               shellDone = true;
               confetti();
+              glassBurst(CX, CY - 30, true);
               relieve(10);
-              showSpeech("蜡壳全碎啦，软芯任你捏~", false);
-              toast("脆壳全碎，露出软乎乎的内芯");
+              showSpeech("玻璃壳全碎啦，软芯任你捏~", false);
+              toast("玻璃壳全碎，露出软乎乎的内芯");
               floatWord(CX, 104, "软芯露出！");
-              setTimeout(function () { playRelease(6, true); }, 200);
+              setTimeout(function () { playCrunch(1.6); playRelease(6, true); }, 200);
               vibrate([40, 60, 40, 60, 110]);
             }
           } else if (hit) {
+            /* 还没崩：受力点先炸小蛛网，裂纹细响串跟上 */
+            impactWeb(x, y, cracked ? 40 + maxStage * 16 : 30 + power * 14);
+            if (cracked) glassSparkle(x, y, 3);
             var now = performance.now();
             if (now - lastCrackSnd > 75) {
               lastCrackSnd = now;
               playCrackle(Math.min(1, power * (cracked ? 1 : 0.55)));
             }
-            if (cracked) vibrate(9);
+            if (cracked) vibrate(maxStage === 2 ? [8, 22, 10] : 8);
           }
         }
 
@@ -2195,7 +2407,7 @@
           var px = best.cx + best.x, py = best.cy + best.y, shade = best.shade;
           best.el.remove();
           shards.splice(shards.indexOf(best), 1);
-          var n = 4 + Math.floor(Math.random() * 3);
+          var n = 6 + Math.floor(Math.random() * 4);
           for (var i = 0; i < n; i++) {
             var a0 = Math.random() * Math.PI * 2, r0 = 6 + Math.random() * 7;
             var tri = [];
@@ -2205,11 +2417,12 @@
             }
             spawnShard(tri, shade * (0.92 + Math.random() * 0.14), px, py, true);
           }
-          playCrunch(false);
-          vibrate(16);
+          playCrunch(0.55);
+          playGlassLand(0.85);
+          glassBurst(x, y, false);
+          vibrate([10, 20, 12]);
           relieve(0.7);
-          burst(x, y, 5);
-          floatWord(x, y - 18, pick(["碾碎啦", "咔嚓咔嚓", "碎成渣渣"]));
+          floatWord(x, y - 18, pick(["碾成玻璃渣", "叮叮当当", "碎成渣渣"]));
           return true;
         }
 
@@ -2217,7 +2430,7 @@
           buildShell();
           playCrackle(0.9);
           impulse(0, -150);
-          showSpeech("新裹了一层脆蜡壳，捏碎它~", false);
+          showSpeech("新裹了一层玻璃壳，捏碎它~", false);
         });
         buildShell();
 
@@ -2243,23 +2456,24 @@
           $("crispyPanel").classList.toggle("on", next === "crispy");
           shellLayer.style.display = next === "crispy" ? "" : "none";
           shardLayer.style.display = next === "crispy" ? "" : "none";
+          glassFxLayer.style.display = next === "crispy" ? "" : "none";
           $("tray").style.display = next === "crispy" ? "" : "none";
           document.querySelector(".chars").style.display =
             (next === "wrap" || next === "hall") ? "none" : "";
           $("bigSqueezeBtn").style.display = (next === "toy" || next === "crispy") ? "" : "none";
           if (next === "crispy" && !crispySeen) {
             crispySeen = true; hinted = false;
-            showSpeech("人家裹了脆蜡壳，捏碎试试~", false);
+            showSpeech("人家裹了层玻璃壳，捏碎试试~", false);
           }
           hint.textContent = next === "crispy"
-            ? "👆 捏碎蜡壳，碎片掉下来还能碾一碾"
+            ? "👆 捏碎玻璃壳，玻璃碴掉下来还能碾一碾"
             : "👆 按住捏它试试（两根手指一起捏更带劲）";
           hint.style.display = next === "challenge" ? "none" : "";
           hint.style.opacity = hinted ? "0" : "1";
           stage.setAttribute("aria-label", next === "challenge"
             ? "闯关捏捏：按上方提示捏团子，捏对才有解压声"
             : next === "crispy"
-            ? "脆壳捏捏：捏碎蜡壳露出软芯，托盘上的碎片还能碾碎"
+            ? "脆壳捏捏：捏碎玻璃壳露出软芯，托盘上的玻璃碴还能碾碎"
             : "捏捏团子：按住捏它，或按空格键捏一下");
           renderLevel(false);
         }
@@ -2274,7 +2488,8 @@
           bump: function (n, amt) { count += n; relieve(amt); renderStatus(); },
           tone: tone, noiseBurst: noiseBurst, vibrate: vibrate, toast: toast,
           playSquish: playSquish, playPop: playPop,
-          playCrunch: playCrunch, playCrackle: playCrackle, playBubble: playBubble
+          playCrunch: playCrunch, playCrackle: playCrackle, playBubble: playBubble,
+          playGlassTinkle: playGlassTinkle, playGlassLand: playGlassLand
         };
 
         setChar(0, false);
@@ -2304,9 +2519,9 @@
   /* shape: sx/sy/sz 缩放, flat 压扁底部, taper 上窄下宽(负值上宽),
      egg 蛋形, stack 分层圆片, pouch 气泡袋, box 圆角方块, torus 甜甜圈 */
   var TOYS = [
-    { id:"crisp", name:"脆皮捏捏", cat:"crisp", dot:"#ff8fab", desc:"黏土芯裹一层蜡壳，捏碎它咔嚓咔嚓，揉久了还会混色",
+    { id:"crisp", name:"脆皮捏捏", cat:"crisp", dot:"#ff8fab", desc:"黏土芯裹一层玻璃壳，捏碎它哗啦哗啦，揉久了还会混色",
       sy:.92, pat:"clay", c:[0xf6a5b8,0xa8d8f0], mix:[0xf6a5b8,0xa8d8f0], wax:{color:0xff8fab,op:.5}, kind:"clay", plastic:.5 },
-    { id:"layer", name:"多层脆皮捏捏", cat:"crisp", dot:"#c084fc", desc:"一层层彩虹黏土叠起来，蜡壳碎了颜色更漂亮",
+    { id:"layer", name:"多层脆皮捏捏", cat:"crisp", dot:"#c084fc", desc:"一层层彩虹黏土叠起来，玻璃壳碎了颜色更漂亮",
       sx:1.06, sy:.8, stack:1, pat:"rainbow", c:[0xff8fab,0xffd93d,0x7dd8a8], wax:{color:0xffffff,op:.34}, kind:"clay", plastic:.5 },
     { id:"burger", name:"汉堡捏捏", cat:"crisp", dot:"#e8a34c", desc:"面包、生菜、肉饼、芝士层层分明，压扁它",
       sx:1.14, sy:.72, pat:"burger", c:[0xf2b25c,0x7fbf4d,0x8a5a33], wax:{color:0xffffff,op:.28}, kind:"clay", plastic:.45, deco:"sesame" },
@@ -2324,7 +2539,7 @@
       sy:.98, pat:"mintchip", c:[0xb8f4dc,0x5c341f], wax:{color:0x5c341f,op:.94}, kind:"clay", plastic:.4, deco:"cone" },
     { id:"egg", name:"咸鸭蛋捏捏", cat:"crisp", dot:"#e8a13a", desc:"淡青蛋壳一捏就裂，橙红蛋黄流出来",
       sx:.86, sy:1.06, egg:1, pat:"eggwhite", c:[0xfff6e8,0xff9418], wax:{color:0xdcefe4,op:.96}, kind:"yolk", juice:0xff8a1e, plastic:.35 },
-    { id:"mango", name:"芒果爆浆捏捏", cat:"crisp", dot:"#ffb020", desc:"厚蜡壳裂成大块，芒果浆爆出来流一手",
+    { id:"mango", name:"芒果爆浆捏捏", cat:"crisp", dot:"#ffb020", desc:"厚玻璃壳裂成大块，芒果浆爆出来流一手",
       sx:1.06, sy:.9, egg:.6, pat:"mango", c:[0xffc93d,0xff9418], wax:{color:0xfff3d6,op:.94}, kind:"yolk", juice:0xff9418, plastic:.35, waxHp:1.5 },
     { id:"choco", name:"巧克力脆球捏捏", cat:"crisp", dot:"#5b3319", desc:"巧克力脆壳包着流心，一捏就爆浆",
       pat:"choco", c:[0x8a5a33,0x2b1206], wax:{color:0x5b3319,op:.96}, kind:"yolk", juice:0x3a1c0a, plastic:.35 },
@@ -2507,7 +2722,7 @@
   var baseColors = null, mixAmt = null, vertRand = null, neighbors = null;
   var vertCount = 0, V0 = 1, floorY = -1.02, deformNow = 0;
   var camTheta = .32, camPhi = 1.12, camDist = 4.4, camDistT = 4.4;
-  var shell = null;   // 蜡壳碎片系统
+  var shell = null;   // 玻璃壳碎片系统
   var extras = null;  // 珠子/气泡/肥皂球/流体等
   var rafId = 0, lastT = 0, lastW = 0, lastH = 0;
   var tmpColor = null;
@@ -2960,7 +3175,7 @@
     return v / 6;
   }
 
-  /* ---------- 蜡壳：球面预分碎片，跟随软体，超阈值先裂后掉 ---------- */
+  /* ---------- 玻璃壳：球面预分碎片，跟随软体，超阈值先裂后掉 ---------- */
   function buildShell(t) {
     var THREE = window.THREE;
     var src = t.torus
@@ -3063,7 +3278,7 @@
         }
       });
       cen = [cen[0] / n, cen[1] / n, cen[2] / n];
-      var shade = .9 + Math.random() * .16;
+      var shade = .84 + Math.random() * .3;
       var sh = {
         faces: faces, cen: cen, shade: shade,
         dmg: 0, hp: (.55 + Math.random() * .5) * (t.waxHp || 1),
@@ -3076,9 +3291,10 @@
       faces.forEach(function (fc) {
         for (var k3 = 0; k3 < 3; k3++) {
           var vi3 = fc * 3 + k3;
-          sColors[vi3 * 3] = Math.min(1, waxCol.r * shade);
-          sColors[vi3 * 3 + 1] = Math.min(1, waxCol.g * shade);
-          sColors[vi3 * 3 + 2] = Math.min(1, waxCol.b * shade);
+          /* 向白混 28%：彩色玻璃的通透感，碎片切面深浅不一 */
+          sColors[vi3 * 3] = Math.min(1, waxCol.r * shade + (1 - waxCol.r * shade) * .28);
+          sColors[vi3 * 3 + 1] = Math.min(1, waxCol.g * shade + (1 - waxCol.g * shade) * .28);
+          sColors[vi3 * 3 + 2] = Math.min(1, waxCol.b * shade + (1 - waxCol.b * shade) * .28);
         }
       });
     });
@@ -3087,27 +3303,118 @@
     sGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3).setUsage(THREE.DynamicDrawUsage));
     sGeo.setAttribute("color", new THREE.BufferAttribute(sColors, 3).setUsage(THREE.DynamicDrawUsage));
     sGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 4);
+    /* 玻璃材质：低粗糙 + 满清漆 + 平面着色，碎片旋转时切面逐个闪光 */
+    var glassOp = t.wax.op < .5 ? t.wax.op + .16 : Math.min(.88, t.wax.op);
     var sMat = new THREE.MeshPhysicalMaterial({
-      vertexColors: true, roughness: .34, clearcoat: .65, clearcoatRoughness: .3,
-      transparent: t.wax.op < .98, opacity: t.wax.op,
-      side: THREE.DoubleSide, depthWrite: t.wax.op > .8
+      vertexColors: true, roughness: .07, metalness: .04,
+      clearcoat: 1, clearcoatRoughness: .06, flatShading: true,
+      transparent: true, opacity: glassOp,
+      side: THREE.DoubleSide, depthWrite: glassOp > .75
     });
     var mesh = new THREE.Mesh(sGeo, sMat);
+    mesh.renderOrder = 2;
     toyGroup.add(mesh);
+    /* 裂纹线：碎片之间的边界边，平时淡淡的预裂纹，裂开后变亮白，
+       端点跟随所属碎片，崩飞时就是玻璃碴的锐边反光 */
+    var shardIdxOfSeed = [], counter = 0;
+    shardFaces.forEach(function (faces) {
+      shardIdxOfSeed.push(faces.length ? counter++ : -1);
+    });
+    var edgeMap = {};
+    for (var f2 = 0; f2 < faceCount; f2++) {
+      var sIdx = shardIdxOfSeed[shardOfFace[f2]];
+      if (sIdx < 0) continue;
+      for (var e = 0; e < 3; e++) {
+        var va = f2 * 3 + e, vb = f2 * 3 + (e + 1) % 3;
+        function vkey(vi) {
+          return sRest[vi * 3].toFixed(3) + "," + sRest[vi * 3 + 1].toFixed(3) + "," +
+                 sRest[vi * 3 + 2].toFixed(3);
+        }
+        var ka = vkey(va), kb = vkey(vb);
+        var key = ka < kb ? ka + "|" + kb : kb + "|" + ka;
+        var rec = edgeMap[key];
+        if (!rec) edgeMap[key] = { va: va, vb: vb, sa: sIdx, sb: sIdx };
+        else if (rec.sa !== sIdx) rec.sb = sIdx;
+      }
+    }
+    var lineVerts = [];
+    Object.keys(edgeMap).forEach(function (key) {
+      var rec = edgeMap[key];
+      if (rec.sa === rec.sb) return;  /* 只留碎片边界 */
+      lineVerts.push({ vi: rec.va, shard: shards[rec.sa] });
+      lineVerts.push({ vi: rec.vb, shard: shards[rec.sb] });
+    });
+    var linePos = new Float32Array(lineVerts.length * 3);
+    var lineColors = new Float32Array(lineVerts.length * 3);
+    lineVerts.forEach(function (lv, i) {
+      linePos[i * 3] = sRest[lv.vi * 3];
+      linePos[i * 3 + 1] = sRest[lv.vi * 3 + 1];
+      linePos[i * 3 + 2] = sRest[lv.vi * 3 + 2];
+      lineColors[i * 3] = lineColors[i * 3 + 1] = lineColors[i * 3 + 2] = .38;
+    });
+    var lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute("position", new THREE.BufferAttribute(linePos, 3).setUsage(THREE.DynamicDrawUsage));
+    lineGeo.setAttribute("color", new THREE.BufferAttribute(lineColors, 3).setUsage(THREE.DynamicDrawUsage));
+    lineGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 4.5);
+    var crackLines = new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({
+      vertexColors: true, transparent: true, opacity: .6, depthWrite: false
+    }));
+    crackLines.renderOrder = 3;
+    toyGroup.add(crackLines);
+    /* 玻璃闪光粒子：崩裂/落地时迸出的星芒碎光 */
+    var SPN = 280;
+    var spPos = new Float32Array(SPN * 3), spVel = new Float32Array(SPN * 3),
+        spLife = new Float32Array(SPN);
+    for (i = 0; i < SPN; i++) spPos[i * 3 + 1] = -999;
+    var spGeo = new THREE.BufferGeometry();
+    spGeo.setAttribute("position", new THREE.BufferAttribute(spPos, 3).setUsage(THREE.DynamicDrawUsage));
+    spGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 5);
+    var sparkles = new THREE.Points(spGeo, new THREE.PointsMaterial({
+      color: 0xffffff, size: .05, transparent: true, opacity: .95,
+      depthWrite: false, sizeAttenuation: true, blending: THREE.AdditiveBlending
+    }));
+    sparkles.renderOrder = 4;
+    toyGroup.add(sparkles);
     shell = {
       mesh: mesh, geo: sGeo, rest: sRest, pos: sPos, colors: sColors,
       bind: bind, offset: offset, shards: shards, broken: 0,
-      waxCol: waxCol, celebrated: false
+      waxCol: waxCol, celebrated: false,
+      lineGeo: lineGeo, linePos: linePos, lineColors: lineColors, lineVerts: lineVerts,
+      spark: { geo: spGeo, pos: spPos, vel: spVel, life: spLife, next: 0, n: SPN }
     };
     src.dispose();
+  }
+
+  function spawnSparkles(x, y, z, n, power) {
+    if (!shell || !shell.spark) return;
+    var S = shell.spark;
+    for (var i = 0; i < n; i++) {
+      var idx = S.next; S.next = (S.next + 1) % S.n;
+      S.pos[idx * 3] = x; S.pos[idx * 3 + 1] = y; S.pos[idx * 3 + 2] = z;
+      var a = Math.random() * Math.PI * 2, up = Math.random() * 1.6;
+      var sp = (0.5 + Math.random() * 1.5) * (power || 1);
+      S.vel[idx * 3] = Math.cos(a) * sp;
+      S.vel[idx * 3 + 1] = up * sp;
+      S.vel[idx * 3 + 2] = Math.sin(a) * sp;
+      S.life[idx] = .35 + Math.random() * .5;
+    }
+  }
+  function brightenCrackEdges(sh, v) {
+    if (!shell || !shell.lineVerts) return;
+    shell.lineVerts.forEach(function (lv, i) {
+      if (lv.shard !== sh) return;
+      shell.lineColors[i * 3] = shell.lineColors[i * 3 + 1] =
+        shell.lineColors[i * 3 + 2] = v;
+    });
+    shell.lineGeo.attributes.color.needsUpdate = true;
   }
 
   function updateDesc() {
     var txt = curToy.desc;
     if (shell && shell.shards.length) {
       var pct = Math.round(shell.broken / shell.shards.length * 100);
-      if (pct > 0 && pct < 100) txt = "蜡壳已碎 " + pct + "% · " + txt;
-      else if (pct >= 100) txt = "蜡壳全碎啦，软芯随便捏 · 点「换一只新的」再来";
+      if (pct > 0 && pct < 100) txt = "玻璃壳已碎 " + pct + "% · " + txt;
+      else if (pct >= 100) txt = "玻璃壳全碎啦，软芯随便捏 · 点「换一只新的」再来";
     }
     $("hallToyDesc").textContent = txt;
   }
@@ -3466,13 +3773,13 @@
     shadowMesh.material.opacity = .13 + .07 * syr;
   }
 
-  /* ---------- 蜡壳损伤与碎片飞落 ---------- */
+  /* ---------- 玻璃壳损伤与碎片飞落 ---------- */
   function damageShell(dt) {
     if (!shell) return;
     var fingers = activeFingers();
     if (!fingers.length) return;
     var now = performance.now();
-    var anyCrack = false;
+    var anyCrack = false, brokeNow = 0;
     fingers.forEach(function (f) {
       if (f.depth < .14) return;
       shell.shards.forEach(function (sh) {
@@ -3486,42 +3793,50 @@
         if (sh.dmg >= sh.hp) {
           sh.stage = 2;
           shell.broken++;
+          brokeNow++;
           var cl = Math.hypot(sh.cen[0], sh.cen[1], sh.cen[2]) || 1;
           sh.vel = [
-            sh.cen[0] / cl * (0.7 + Math.random() * .8) + f.dir[0] * .5,
-            1.1 + Math.random() * 1.1,
-            sh.cen[2] / cl * (0.7 + Math.random() * .8) + f.dir[2] * .5
+            sh.cen[0] / cl * (1 + Math.random() * 1.1) + f.dir[0] * .6,
+            1.5 + Math.random() * 1.3,
+            sh.cen[2] / cl * (1 + Math.random() * 1.1) + f.dir[2] * .6
           ];
           sh.cur = sh.cen.slice();
-          sh.angVel = 4 + Math.random() * 6;
-          if (bridge.playCrunch) bridge.playCrunch(shell.broken % 5 === 0);
-          vibrate(18);
+          sh.angVel = 6 + Math.random() * 8;
+          brightenCrackEdges(sh, .95);
+          spawnSparkles(sh.cen[0], sh.cen[1], sh.cen[2], 7, 1);
           bump(0, .55);
           updateDesc();
           if (shell.broken >= shell.shards.length && !shell.celebrated) {
             shell.celebrated = true;
             bump(1, 6);
-            if (bridge.toast) bridge.toast("蜡壳全碎，软芯露出来啦");
+            if (bridge.toast) bridge.toast("玻璃壳全碎，软芯露出来啦");
             vibrate([40, 60, 40, 90]);
           }
         } else if (sh.stage === 0 && sh.dmg >= sh.hp * .42) {
           sh.stage = 1;
           anyCrack = true;
+          /* 裂开的玻璃泛白起雾 + 边界裂纹线变亮 */
           sh.faces.forEach(function (fc) {
             for (var k = 0; k < 3; k++) {
               var vi = (fc * 3 + k) * 3;
-              shell.colors[vi] *= .74;
-              shell.colors[vi + 1] *= .74;
-              shell.colors[vi + 2] *= .74;
+              shell.colors[vi] += (1 - shell.colors[vi]) * .55;
+              shell.colors[vi + 1] += (1 - shell.colors[vi + 1]) * .55;
+              shell.colors[vi + 2] += (1 - shell.colors[vi + 2]) * .55;
             }
           });
           shell.geo.attributes.color.needsUpdate = true;
+          brightenCrackEdges(sh, 1);
+          spawnSparkles(sh.cen[0], sh.cen[1], sh.cen[2], 3, .55);
         }
       });
     });
-    if (anyCrack && now - lastCrackleAt > 90) {
+    if (brokeNow) {
+      /* 同一帧崩几块就哗啦多大声，叮当层数随之增加 */
+      if (bridge.playCrunch) bridge.playCrunch(.55 + Math.min(1.05, brokeNow / 5));
+      vibrate(brokeNow > 2 ? [14, 28, 20] : [10, 20, 12]);
+    } else if (anyCrack && now - lastCrackleAt > 90) {
       lastCrackleAt = now;
-      if (bridge.playCrackle) bridge.playCrackle(.85);
+      if (bridge.playCrackle) bridge.playCrackle(.9);
       vibrate(8);
     }
   }
@@ -3541,7 +3856,7 @@
         });
       } else {
         if (!sh.settled) {
-          sh.vel[1] -= 5.6 * dt;
+          sh.vel[1] -= 7.4 * dt;
           sh.cur[0] += sh.vel[0] * dt;
           sh.cur[1] += sh.vel[1] * dt;
           sh.cur[2] += sh.vel[2] * dt;
@@ -3549,15 +3864,22 @@
           if (sh.cur[1] < floorY + .05) {
             sh.cur[1] = floorY + .05;
             if (Math.abs(sh.vel[1]) > .9) {
-              sh.vel[1] *= -.34; sh.vel[0] *= .6; sh.vel[2] *= .6; sh.angVel *= .5;
+              var hitV = Math.abs(sh.vel[1]);
+              sh.vel[1] *= -.45; sh.vel[0] *= .62; sh.vel[2] *= .62; sh.angVel *= .55;
+              spawnSparkles(sh.cur[0], floorY + .1, sh.cur[2], 4, .6);
               var now = performance.now();
-              if (now - lastCrackleAt > 120) {
+              if (now - lastCrackleAt > 110) {
                 lastCrackleAt = now;
-                if (bridge.playCrackle) bridge.playCrackle(.3);
+                if (bridge.playGlassLand) bridge.playGlassLand(Math.min(1, hitV / 3.4));
               }
             } else {
               sh.settled = true;
               sh.vel = [0, 0, 0]; sh.angVel = 0;
+              var now2 = performance.now();
+              if (now2 - lastCrackleAt > 140) {
+                lastCrackleAt = now2;
+                if (bridge.playGlassLand) bridge.playGlassLand(.3);
+              }
             }
           }
           if (Math.abs(sh.cur[0]) > 2.4) sh.vel[0] *= -.5;
@@ -3584,6 +3906,29 @@
     });
     shell.geo.attributes.position.needsUpdate = true;
     shell.geo.computeVertexNormals();
+    /* 裂纹线端点贴着碎片表面走（含崩飞中的碎片） */
+    if (shell.lineVerts) {
+      shell.lineVerts.forEach(function (lv, i) {
+        var vi = lv.vi * 3;
+        shell.linePos[i * 3] = sPos[vi] * 1.007;
+        shell.linePos[i * 3 + 1] = sPos[vi + 1] * 1.007;
+        shell.linePos[i * 3 + 2] = sPos[vi + 2] * 1.007;
+      });
+      shell.lineGeo.attributes.position.needsUpdate = true;
+    }
+    if (shell.spark) {
+      var S = shell.spark;
+      for (var si = 0; si < S.n; si++) {
+        if (S.life[si] <= 0) continue;
+        S.life[si] -= dt;
+        if (S.life[si] <= 0) { S.pos[si * 3 + 1] = -999; continue; }
+        S.vel[si * 3 + 1] -= 3.4 * dt;
+        S.pos[si * 3] += S.vel[si * 3] * dt;
+        S.pos[si * 3 + 1] += S.vel[si * 3 + 1] * dt;
+        S.pos[si * 3 + 2] += S.vel[si * 3 + 2] * dt;
+      }
+      S.geo.attributes.position.needsUpdate = true;
+    }
   }
 
   /* ---------- 附属系统：珠子 / 气泡+蜡皮 / 肥皂球 / 史莱姆 / 爆浆 ---------- */
