@@ -152,11 +152,13 @@
       /* ---- mode tabs ---- */
       .tabs {
         display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
         gap: 4px;
         max-width: 100%;
         background: var(--card);
         border: 1px solid var(--card-line);
-        border-radius: 999px;
+        border-radius: 26px;
         padding: 5px;
       }
       .tabs button {
@@ -618,8 +620,179 @@
         .wechat-tip { padding: 9px 12px; font-size: 13px; line-height: 1.5; }
       }
 
+      /* ---- 3D 捏捏馆 ---- */
+      body.hall-mode .sub { display: none; }
+      body.hall-mode h1 { display: none; }
+      body.hall-mode .tabs button { padding: 6px 9px; font-size: 13.5px; }
+      .hall {
+        display: none;
+        width: 100%;
+        max-width: 540px;
+      }
+      .hall.on {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        gap: 7px;
+      }
+      .hall-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+      }
+      .hall-title { flex: 1; min-width: 0; text-align: left; }
+      .hall-title b { font-size: 17px; font-weight: 900; display: block; line-height: 1.2; }
+      .hall-title span {
+        font-size: 12px; font-weight: 700; color: var(--ink-soft);
+        display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .hall-cats, .hall-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        justify-content: center;
+        width: 100%;
+      }
+      .hall-chip {
+        border: 1px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink-soft);
+        font: inherit;
+        font-weight: 900;
+        font-size: 13px;
+        min-height: 32px;
+        padding: 4px 13px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.2s, color 0.2s, transform 0.15s;
+      }
+      .hall-chip:active { transform: scale(0.93); }
+      .hall-chip[aria-pressed="true"] {
+        background: var(--accent);
+        color: #fff;
+        border-color: transparent;
+        box-shadow: 0 5px 14px var(--shadow);
+      }
+      .hall-toys {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        justify-content: center;
+        width: 100%;
+        max-height: 74px;
+        overflow-y: auto;
+        padding: 2px;
+        scrollbar-width: none;
+      }
+      .hall-toys::-webkit-scrollbar { display: none; }
+      .hall-toy {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid var(--card-line);
+        background: var(--card);
+        color: var(--ink);
+        font: inherit;
+        font-weight: 700;
+        font-size: 12.5px;
+        min-height: 32px;
+        padding: 4px 11px 4px 8px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: transform 0.15s, background 0.2s;
+      }
+      .hall-toy:active { transform: scale(0.93); }
+      .hall-toy i {
+        width: 15px; height: 15px; flex: none;
+        border-radius: 50% 50% 48% 52% / 55% 55% 45% 45%;
+        box-shadow: inset 0 -3px 5px rgba(0,0,0,0.16), inset 0 3px 4px rgba(255,255,255,0.65);
+      }
+      .hall-toy[aria-pressed="true"] {
+        background: var(--accent);
+        color: #fff;
+        border-color: transparent;
+        box-shadow: 0 5px 14px var(--shadow);
+      }
+      .hall-stage {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 130px;
+        width: 100%;
+        border-radius: 28px;
+        border: 1px solid var(--card-line);
+        background:
+          radial-gradient(90% 70% at 50% 28%, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 60%),
+          radial-gradient(120% 100% at 50% 0%, #fff3f8 0%, #ffe3ee 55%, #f3e2ff 100%);
+        overflow: hidden;
+        touch-action: none;
+        -webkit-touch-callout: none;
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: grab;
+      }
+      @media (prefers-color-scheme: dark) {
+        .hall-stage {
+          background:
+            radial-gradient(90% 70% at 50% 28%, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 60%),
+            radial-gradient(120% 100% at 50% 0%, #3a2733 0%, #2c1f2a 55%, #241a2e 100%);
+        }
+      }
+      .hall-stage:active { cursor: grabbing; }
+      .hall-stage canvas { display: block; width: 100%; height: 100%; }
+      .hall-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 24px;
+        text-align: center;
+        font-weight: 700;
+        font-size: 14.5px;
+        line-height: 1.6;
+        color: var(--ink-soft);
+        z-index: 3;
+      }
+      .hall-overlay .spin {
+        width: 38px; height: 38px;
+        border-radius: 50%;
+        border: 4px solid var(--accent-soft);
+        border-top-color: var(--accent);
+        animation: hallSpin 0.8s linear infinite;
+      }
+      @keyframes hallSpin { to { transform: rotate(360deg); } }
+      .hall-hint {
+        margin: 0;
+        text-align: center;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ink-soft);
+      }
+      .hall-credit {
+        margin: 0;
+        text-align: center;
+        font-size: 11px;
+        line-height: 1.5;
+        color: var(--ink-soft);
+        opacity: 0.85;
+      }
+      .hall-credit a { color: var(--accent-deep); font-weight: 700; }
+
+      @media (max-height: 760px) {
+        .hall { gap: 5px; }
+        .hall-toys { max-height: 66px; }
+        .hall-hint { display: none; }
+        .hall-title b { font-size: 15.5px; }
+        .hall-chip { min-height: 30px; padding: 3px 10px; font-size: 12.5px; }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .fill, .toast { transition: none; }
+        .hall-overlay .spin { animation-duration: 2s; }
       }
     </style>
   </head>
@@ -653,6 +826,7 @@
         <button role="tab" id="tabToy" aria-selected="false">自由捏</button>
         <button role="tab" id="tabCrispy" aria-selected="false">脆壳捏捏</button>
         <button role="tab" id="tabWrap" aria-selected="false">泡泡纸</button>
+        <button role="tab" id="tabHall" aria-selected="false">3D捏捏馆</button>
       </div>
 
       <!-- challenge panel -->
@@ -780,6 +954,38 @@
           <button class="pill-btn" id="bubbleReset">换一张新的</button>
         </div>
       </div>
+
+      <!-- 3D 捏捏馆 -->
+      <section class="hall" id="hallPanel" aria-label="3D 捏捏馆">
+        <div class="hall-head">
+          <div class="hall-title">
+            <b id="hallToyName">脆皮捏捏</b>
+            <span id="hallToyDesc">黏土芯裹一层蜡壳，捏碎它咔嚓咔嚓</span>
+          </div>
+          <button class="pill-btn" id="hallReset">↺ 换一只新的</button>
+        </div>
+        <div class="hall-cats" id="hallCats" role="group" aria-label="捏捏分类"></div>
+        <div class="hall-toys" id="hallToys" role="group" aria-label="选择捏捏"></div>
+        <div class="hall-stage" id="hallStage" aria-label="3D 捏捏：按住戳、捏、压，拖空白处转视角">
+          <div class="hall-overlay" id="hallOverlay">
+            <div class="spin" aria-hidden="true"></div>
+            <div id="hallOverlayText">正在搬运 3D 捏捏馆…</div>
+            <button class="pill-btn primary" id="hallRetry" style="display:none">重新加载</button>
+          </div>
+        </div>
+        <div class="hall-tools">
+          <button class="hall-chip" data-tool="poke" aria-pressed="true">👆 戳</button>
+          <button class="hall-chip" data-tool="pinch" aria-pressed="false">🤏 捏</button>
+          <button class="hall-chip" data-tool="palm" aria-pressed="false">✋ 压</button>
+          <button class="hall-chip" data-feel="bouncy" aria-pressed="true">Q弹硅胶</button>
+          <button class="hall-chip" data-feel="slow" aria-pressed="false">奶油感</button>
+          <button class="hall-chip" data-feel="water" aria-pressed="false">水感</button>
+        </div>
+        <p class="hall-hint">按住捏捏戳 / 捏 / 压 · 两根手指夹住捏 · 拖空白处转视角</p>
+        <p class="hall-credit">3D 捏捏馆的 29 款玩法源自开源项目
+          <a href="https://github.com/yangtianxu920-arch/online-squishy-model" target="_blank" rel="noopener">online-squishy-model</a>
+          （© Tianxu Yang，MIT 许可证）；音效为本页合成。</p>
+      </section>
 
       <section class="controls">
         <div class="chars" id="chars" aria-label="选择团子"><button class="char-btn" aria-pressed="true" aria-label="换成草莓团子"><span class="dot" style="background:#ff8fab"></span>草莓</button><button class="char-btn" aria-pressed="false" aria-label="换成薄荷团子"><span class="dot" style="background:#5fe3b3"></span>薄荷</button><button class="char-btn" aria-pressed="false" aria-label="换成柠檬团子"><span class="dot" style="background:#ffd93d"></span>柠檬</button><button class="char-btn" aria-pressed="false" aria-label="换成葡萄团子"><span class="dot" style="background:#c084fc"></span>葡萄</button><button class="char-btn" aria-pressed="false" aria-label="换成蓝莓团子"><span class="dot" style="background:#7db4ff"></span>蓝莓</button><button class="char-btn" aria-pressed="false" aria-label="换成奶茶熊团子"><span class="dot" style="background:#e0aa72"></span>奶茶熊</button></div>
@@ -2018,21 +2224,28 @@
         /* ---------- tabs ---------- */
         var tabChallenge = $("tabChallenge"), tabToy = $("tabToy"),
             tabCrispy = $("tabCrispy"),
-            tabWrap = $("tabWrap"), wrapPanel = $("wrapPanel");
+            tabWrap = $("tabWrap"), tabHall = $("tabHall"),
+            wrapPanel = $("wrapPanel");
         function setMode(next) {
           mode = next;
           tabChallenge.setAttribute("aria-selected", next === "challenge" ? "true" : "false");
           tabToy.setAttribute("aria-selected", next === "toy" ? "true" : "false");
           tabCrispy.setAttribute("aria-selected", next === "crispy" ? "true" : "false");
           tabWrap.setAttribute("aria-selected", next === "wrap" ? "true" : "false");
-          stage.style.display = next === "wrap" ? "none" : "";
+          tabHall.setAttribute("aria-selected", next === "hall" ? "true" : "false");
+          document.body.classList.toggle("hall-mode", next === "hall");
+          stage.style.display = (next === "wrap" || next === "hall") ? "none" : "";
           wrapPanel.classList.toggle("on", next === "wrap");
+          $("hallPanel").classList.toggle("on", next === "hall");
+          if (next === "hall") { if (window.__hallEnter) window.__hallEnter(); }
+          else if (window.__hallExit) window.__hallExit();
           $("challengePanel").classList.toggle("on", next === "challenge");
           $("crispyPanel").classList.toggle("on", next === "crispy");
           shellLayer.style.display = next === "crispy" ? "" : "none";
           shardLayer.style.display = next === "crispy" ? "" : "none";
           $("tray").style.display = next === "crispy" ? "" : "none";
-          document.querySelector(".chars").style.display = next === "wrap" ? "none" : "";
+          document.querySelector(".chars").style.display =
+            (next === "wrap" || next === "hall") ? "none" : "";
           $("bigSqueezeBtn").style.display = (next === "toy" || next === "crispy") ? "" : "none";
           if (next === "crispy" && !crispySeen) {
             crispySeen = true; hinted = false;
@@ -2054,12 +2267,1741 @@
         tabToy.addEventListener("click", function () { setMode("toy"); playPop(1.1); });
         tabCrispy.addEventListener("click", function () { setMode("crispy"); playCrackle(0.8); });
         tabWrap.addEventListener("click", function () { setMode("wrap"); playBubble(); });
+        tabHall.addEventListener("click", function () { setMode("hall"); playPop(1.3); });
+
+        /* 给 3D 捏捏馆用的桥：计数、减压、合成音效都走同一套 */
+        window.__nieBridge = {
+          bump: function (n, amt) { count += n; relieve(amt); renderStatus(); },
+          tone: tone, noiseBurst: noiseBurst, vibrate: vibrate, toast: toast,
+          playSquish: playSquish, playPop: playPop,
+          playCrunch: playCrunch, playCrackle: playCrackle, playBubble: playBubble
+        };
 
         setChar(0, false);
         setMode("challenge");
       })();
     </script>
+  <script>
+/* ================= 3D 捏捏馆 =================
+   29 款捏捏的玩法与目录源自开源项目 online-squishy-model
+   (https://github.com/yangtianxu920-arch/online-squishy-model)
+   © Tianxu Yang，MIT 许可证。本实现为适配本页的重新编写：
+   Three.js 经典版 CDN 懒加载，软体/蜡壳/流体/气泡均为本页代码，
+   音效全部 WebAudio 合成（未使用原仓库的音频文件）。 */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var bridge = window.__nieBridge || {};
+  function bump(n, amt) { if (bridge.bump) bridge.bump(n, amt); }
+  function tone() { if (bridge.tone) bridge.tone.apply(null, arguments); }
+  function noiseBurst() { if (bridge.noiseBurst) bridge.noiseBurst.apply(null, arguments); }
+  function vibrate(ms) { if (bridge.vibrate) bridge.vibrate(ms); }
+
+  var CATS = [
+    ["crisp", "脆皮捏捏"], ["skin", "球皮捏捏"],
+    ["fizz", "气泡捏捏"], ["other", "其他"]
+  ];
+  /* shape: sx/sy/sz 缩放, flat 压扁底部, taper 上窄下宽(负值上宽),
+     egg 蛋形, stack 分层圆片, pouch 气泡袋, box 圆角方块, torus 甜甜圈 */
+  var TOYS = [
+    { id:"crisp", name:"脆皮捏捏", cat:"crisp", dot:"#ff8fab", desc:"黏土芯裹一层蜡壳，捏碎它咔嚓咔嚓，揉久了还会混色",
+      sy:.92, pat:"clay", c:[0xf6a5b8,0xa8d8f0], mix:[0xf6a5b8,0xa8d8f0], wax:{color:0xff8fab,op:.5}, kind:"clay", plastic:.5 },
+    { id:"layer", name:"多层脆皮捏捏", cat:"crisp", dot:"#c084fc", desc:"一层层彩虹黏土叠起来，蜡壳碎了颜色更漂亮",
+      sx:1.06, sy:.8, stack:1, pat:"rainbow", c:[0xff8fab,0xffd93d,0x7dd8a8], wax:{color:0xffffff,op:.34}, kind:"clay", plastic:.5 },
+    { id:"burger", name:"汉堡捏捏", cat:"crisp", dot:"#e8a34c", desc:"面包、生菜、肉饼、芝士层层分明，压扁它",
+      sx:1.14, sy:.72, pat:"burger", c:[0xf2b25c,0x7fbf4d,0x8a5a33], wax:{color:0xffffff,op:.28}, kind:"clay", plastic:.45, deco:"sesame" },
+    { id:"fries", name:"薯条捏捏", cat:"crisp", dot:"#ffd93d", desc:"一盒金黄薯条，捏下去咔嚓脆响",
+      sx:.92, sy:1.02, sz:.72, box:.55, pat:"fries", c:[0xffd93d,0xf5b301,0xe84e4e], wax:{color:0xffffff,op:.26}, kind:"clay", plastic:.4, deco:"fries" },
+    { id:"donut", name:"甜甜圈捏捏", cat:"crisp", dot:"#ff7ba9", desc:"粉色糖霜撒满彩针，中间有个洞洞",
+      torus:1, pat:"donut", c:[0xf2c078,0xff7ba9], wax:{color:0xffffff,op:.26}, kind:"clay", plastic:.4 },
+    { id:"carrot", name:"胡萝卜捏捏", cat:"crisp", dot:"#ff8c42", desc:"橙橙的胡萝卜，头上顶着绿叶子",
+      sx:.72, sy:1.12, taper:.55, pat:"carrot", c:[0xff8c42,0xe86a1e], wax:{color:0xffffff,op:.28}, kind:"clay", plastic:.45, deco:"leaves" },
+    { id:"hotdog", name:"热狗捏捏", cat:"crisp", dot:"#d97b4f", desc:"长长的面包夹着香肠，横着捏最带劲",
+      sx:1.38, sy:.6, sz:.82, pat:"bun", c:[0xf2c078,0xd97b4f], wax:{color:0xffffff,op:.28}, kind:"clay", plastic:.45, deco:"sausage" },
+    { id:"bread", name:"面包捏捏", cat:"crisp", dot:"#e8b06a", desc:"刚出炉的圆面包，表皮烤得金黄",
+      sx:1.16, sy:.8, pat:"bread", c:[0xf7dcb0,0xd98e3a], wax:{color:0xffffff,op:.28}, kind:"clay", plastic:.45, deco:"breadCut" },
+    { id:"ice", name:"脆皮冰激凌", cat:"crisp", dot:"#8a5a33", desc:"巧克力脆皮裹着薄荷冰激凌，咬开脆壳",
+      sy:.98, pat:"mintchip", c:[0xb8f4dc,0x5c341f], wax:{color:0x5c341f,op:.94}, kind:"clay", plastic:.4, deco:"cone" },
+    { id:"egg", name:"咸鸭蛋捏捏", cat:"crisp", dot:"#e8a13a", desc:"淡青蛋壳一捏就裂，橙红蛋黄流出来",
+      sx:.86, sy:1.06, egg:1, pat:"eggwhite", c:[0xfff6e8,0xff9418], wax:{color:0xdcefe4,op:.96}, kind:"yolk", juice:0xff8a1e, plastic:.35 },
+    { id:"mango", name:"芒果爆浆捏捏", cat:"crisp", dot:"#ffb020", desc:"厚蜡壳裂成大块，芒果浆爆出来流一手",
+      sx:1.06, sy:.9, egg:.6, pat:"mango", c:[0xffc93d,0xff9418], wax:{color:0xfff3d6,op:.94}, kind:"yolk", juice:0xff9418, plastic:.35, waxHp:1.5 },
+    { id:"choco", name:"巧克力脆球捏捏", cat:"crisp", dot:"#5b3319", desc:"巧克力脆壳包着流心，一捏就爆浆",
+      pat:"choco", c:[0x8a5a33,0x2b1206], wax:{color:0x5b3319,op:.96}, kind:"yolk", juice:0x3a1c0a, plastic:.35 },
+    { id:"melon", name:"西瓜捏捏", cat:"crisp", dot:"#3fae5a", desc:"绿皮黑纹小西瓜，捏开看看红不红",
+      sx:1.16, sy:.9, pat:"melon", c:[0x5cc46a,0x1e7a3a], wax:{color:0xffffff,op:.26}, kind:"clay", plastic:.45 },
+    { id:"berry", name:"草莓捏捏", cat:"crisp", dot:"#ff4d6d", desc:"红彤彤大草莓，籽儿一颗颗的",
+      sx:.9, sy:1.05, taper:-.5, pat:"berry", c:[0xff4d6d,0xffe3ec], wax:{color:0xffffff,op:.26}, kind:"clay", plastic:.45, deco:"berryTop" },
+    { id:"apple", name:"苹果片捏捏", cat:"crisp", dot:"#e84e4e", desc:"红苹果绿苹果切片叠着，切面有果核",
+      sx:1.08, sy:.72, stack:1, pat:"apple", c:[0xe84e4e,0x7fbf4d,0xfff3d6], wax:{color:0xffffff,op:.28}, kind:"clay", plastic:.45 },
+    { id:"citrus", name:"橙子柠檬片捏捏", cat:"crisp", dot:"#ff9f1c", desc:"橙子片柠檬片叠叠乐，果肉一瓣一瓣",
+      sx:1.08, sy:.72, stack:1, pat:"citrus", c:[0xff9f1c,0xffd93d,0xfff6e8], wax:{color:0xffffff,op:.28}, kind:"clay", plastic:.45 },
+
+    { id:"malt", name:"麦芽糖捏捏", cat:"skin", dot:"#e8a13a", desc:"透明球皮里灌满麦芽糖，按下去的坑慢慢才回来",
+      box:.8, pat:"malt", c:[0xd98a2b,0xb96a12], kind:"gel", opacity:.62, rough:.12, clear:.9, sound:"gel" },
+    { id:"bead", name:"粉珠捏捏", cat:"skin", dot:"#ff9fbe", desc:"真空球皮紧裹一颗颗粉珠子，一按一个坑",
+      sy:.94, pat:"skinPink", c:[0xffe3ee,0xff9fbe], kind:"beads", beadColor:0xff7ba9, beadR:.125, opacity:.48, rough:.3, clear:.5, sound:"beads" },
+    { id:"pearl", name:"蓝珠捏捏", cat:"skin", dot:"#7db4ff", desc:"透明球皮里是大颗半透明蓝珠，哗啦哗啦",
+      sy:.94, pat:"skinClear", c:[0xe8f3ff,0x7db4ff], kind:"beads", beadColor:0x5aa2f0, beadR:.165, beadOp:.75, opacity:.3, rough:.15, clear:.9, sound:"beads" },
+    { id:"brick", name:"积木捏捏", cat:"skin", dot:"#b79ced", desc:"球皮里塞满淡紫小积木，捏起来咔哒咔哒",
+      sy:.94, pat:"skinPink", c:[0xf0e8ff,0xb79ced], kind:"beads", beadColor:0xa78bdb, beadR:.15, brick:1, opacity:.48, rough:.3, clear:.5, sound:"beads" },
+    { id:"butter", name:"凡士林黄油条捏捏", cat:"skin", dot:"#f7d774", desc:"半透明黄油条罩着球皮，软得像要化了",
+      sx:1.32, sy:.54, sz:.72, box:.7, pat:"butter", c:[0xf7d774,0xeebd4a], kind:"gel", opacity:.85, rough:.2, clear:.7, sound:"gel" },
+
+    { id:"fizz", name:"碳酸小袋子捏捏", cat:"fizz", dot:"#b8e986", desc:"柠檬汽水小袋子，捏一捏气泡直往上冒，里面蜡皮咔嚓碎",
+      pouch:1, pat:"fizz", c:[0xeaf7c8,0x9ed45a], kind:"fizz", opacity:.42, rough:.1, clear:1, sound:"fizz", flake:0xf7e8a0 },
+    { id:"fizzO", name:"橘子气泡水捏捏", cat:"fizz", dot:"#ff9f1c", desc:"橘子汽水袋，气泡咕嘟咕嘟，蜡皮捏碎超解压",
+      pouch:1, pat:"fizz", c:[0xffe0b3,0xff8c1a], kind:"fizz", opacity:.45, rough:.1, clear:1, sound:"fizz", flake:0xffc46b },
+    { id:"fizzC", name:"可乐气泡水捏捏", cat:"fizz", dot:"#6b3a1e", desc:"可乐袋子气最足，捏下去滋滋冒泡",
+      pouch:1, pat:"fizz", c:[0x8a5a33,0x3a1c0a], kind:"fizz", opacity:.72, rough:.1, clear:1, sound:"fizz", flake:0xd9a066 },
+    { id:"fizzL", name:"荔枝气泡水捏捏", cat:"fizz", dot:"#ffb8cc", desc:"粉粉的荔枝汽水，清甜的气泡声",
+      pouch:1, pat:"fizz", c:[0xffe3ee,0xff8fab], kind:"fizz", opacity:.4, rough:.1, clear:1, sound:"fizz", flake:0xffd3e2 },
+
+    { id:"soap", name:"肥皂球捏捏", cat:"other", dot:"#a8d8f0", desc:"一堆小肥皂球堆成小山，用捏的把它们一颗颗捏扁",
+      sx:1.16, sy:.6, pat:"skinClear", c:[0xeef7ff,0xa8d8f0], kind:"soap", opacity:.32, rough:.2, clear:.8, sound:"soap" },
+    { id:"cake", name:"草莓蛋糕", cat:"other", dot:"#ffb8cc", desc:"奶油草莓小蛋糕，软乎乎还有小脸蛋",
+      sx:1.06, sy:.82, pat:"cake", c:[0xfff3f8,0xffb8cc,0xff4d6d], kind:"clay", plastic:.3, deco:"cake" },
+    { id:"cat", name:"奶油小猫", cat:"other", dot:"#f7e3c8", desc:"奶油色小猫团子，捏它会眯眼睛",
+      sy:.92, pat:"cream", c:[0xfdf3e3,0xf0d3ae], kind:"clay", plastic:.25, deco:"cat" },
+    { id:"slime", name:"史莱姆", cat:"other", dot:"#5fe3b3", desc:"一团会流动的史莱姆，戳它、拉它、看它摊开",
+      pat:"slime", c:[0x5fe3b3,0x2fbf9b], kind:"slime", sound:"slime" }
+  ];
+  var FEELS = {
+    bouncy: { k: 190, damp: 3.0, lap: 70, vol: .9, plastic: 0 },
+    slow:   { k: 58,  damp: 6.8, lap: 44, vol: .62, plastic: .3 },
+    water:  { k: 100, damp: 1.5, lap: 26, vol: 1, plastic: 0 }
+  };
+
+  var panel = $("hallPanel"), stageEl = $("hallStage"),
+      overlay = $("hallOverlay"), overlayText = $("hallOverlayText"),
+      retryBtn = $("hallRetry");
+  var curCat = "crisp", curToy = TOYS[0], tool = "poke", feel = "bouncy";
+  var threeState = "idle"; // idle | loading | ready | failed
+  var active = false;
+
+  /* ---------- 选择器 UI ---------- */
+  var catsBox = $("hallCats"), toysBox = $("hallToys");
+  CATS.forEach(function (c) {
+    var b = document.createElement("button");
+    b.className = "hall-chip";
+    b.textContent = c[1];
+    b.setAttribute("aria-pressed", c[0] === curCat ? "true" : "false");
+    b.addEventListener("click", function () {
+      curCat = c[0];
+      Array.prototype.forEach.call(catsBox.children, function (el, i) {
+        el.setAttribute("aria-pressed", CATS[i][0] === curCat ? "true" : "false");
+      });
+      renderToys();
+      if (bridge.playPop) bridge.playPop(1.15);
+    });
+    catsBox.appendChild(b);
+  });
+  function renderToys() {
+    toysBox.innerHTML = "";
+    TOYS.forEach(function (t) {
+      if (t.cat !== curCat) return;
+      var b = document.createElement("button");
+      b.className = "hall-toy";
+      b.setAttribute("aria-pressed", t === curToy ? "true" : "false");
+      b.innerHTML = '<i style="background:' + t.dot + '"></i>' +
+        t.name.replace(/捏捏$/, "");
+      b.setAttribute("aria-label", "换成" + t.name);
+      b.addEventListener("click", function () { selectToy(t); });
+      toysBox.appendChild(b);
+    });
+  }
+  function selectToy(t) {
+    curToy = t;
+    $("hallToyName").textContent = t.name;
+    $("hallToyDesc").textContent = t.desc;
+    renderToys();
+    if (bridge.playPop) bridge.playPop(1.25);
+    if (threeState === "ready") loadToy(t);
+  }
+  renderToys();
+
+  Array.prototype.forEach.call(panel.querySelectorAll("[data-tool]"), function (b) {
+    b.addEventListener("click", function () {
+      tool = b.getAttribute("data-tool");
+      Array.prototype.forEach.call(panel.querySelectorAll("[data-tool]"), function (el) {
+        el.setAttribute("aria-pressed", el === b ? "true" : "false");
+      });
+      if (bridge.playPop) bridge.playPop(1.1);
+    });
+  });
+  Array.prototype.forEach.call(panel.querySelectorAll("[data-feel]"), function (b) {
+    b.addEventListener("click", function () {
+      feel = b.getAttribute("data-feel");
+      Array.prototype.forEach.call(panel.querySelectorAll("[data-feel]"), function (el) {
+        el.setAttribute("aria-pressed", el === b ? "true" : "false");
+      });
+      if (bridge.playPop) bridge.playPop(1.05);
+    });
+  });
+  $("hallReset").addEventListener("click", function () {
+    if (threeState === "ready") {
+      loadToy(curToy);
+      if (bridge.playCrackle) bridge.playCrackle(.7);
+      vibrate(14);
+    }
+  });
+
+  /* ---------- Three.js 懒加载（经典版，CDN 逐个兜底） ---------- */
+  var CDNS = [
+    "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js",
+    "https://unpkg.com/three@0.128.0/build/three.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
+  ];
+  function loadThree(idx) {
+    if (window.THREE) { onThreeReady(); return; }
+    if (idx >= CDNS.length) {
+      threeState = "failed";
+      overlay.style.display = "flex";
+      overlay.querySelector(".spin").style.display = "none";
+      overlayText.innerHTML = "3D 捏捏馆没加载出来（需要联网从 CDN 加载 three.js）。<br>其他模式不受影响，照样能捏；网络好了再回来试试。";
+      retryBtn.style.display = "";
+      return;
+    }
+    threeState = "loading";
+    overlay.style.display = "flex";
+    overlay.querySelector(".spin").style.display = "";
+    overlayText.textContent = "正在搬运 3D 捏捏馆…";
+    retryBtn.style.display = "none";
+    var s = document.createElement("script");
+    var done = false;
+    var timer = setTimeout(function () {
+      if (done) return; done = true;
+      s.remove(); loadThree(idx + 1);
+    }, 14000);
+    s.onload = function () {
+      if (done) return; done = true;
+      clearTimeout(timer);
+      if (window.THREE) onThreeReady(); else loadThree(idx + 1);
+    };
+    s.onerror = function () {
+      if (done) return; done = true;
+      clearTimeout(timer);
+      loadThree(idx + 1);
+    };
+    s.src = CDNS[idx];
+    document.head.appendChild(s);
+  }
+  retryBtn.addEventListener("click", function () { loadThree(0); });
+
+  window.__hallEnter = function () {
+    active = true;
+    if (threeState === "idle" || threeState === "failed") loadThree(0);
+    else if (threeState === "ready") { resize(); startLoop(); }
+  };
+  window.__hallExit = function () {
+    active = false;
+    stopLoop();
+    clearPointers();
+  };
+
+
+  /* ================= 3D 引擎 ================= */
+  var renderer = null, scene = null, camera = null, raycaster = null;
+  var toyGroup = null, bodyMesh = null, decoGroup = null, shadowMesh = null;
+  var bodyGeo = null, rest = null, origRest = null, pos = null, vel = null;
+  var baseColors = null, mixAmt = null, vertRand = null, neighbors = null;
+  var vertCount = 0, V0 = 1, floorY = -1.02, deformNow = 0;
+  var camTheta = .32, camPhi = 1.12, camDist = 4.4, camDistT = 4.4;
+  var shell = null;   // 蜡壳碎片系统
+  var extras = null;  // 珠子/气泡/肥皂球/流体等
+  var rafId = 0, lastT = 0, lastW = 0, lastH = 0;
+  var tmpColor = null;
+
+  function onThreeReady() {
+    threeState = "ready";
+    overlay.style.display = "none";
+    initScene();
+    loadToy(curToy);
+    if (active) { resize(); startLoop(); }
+  }
+
+  function initScene() {
+    var THREE = window.THREE;
+    tmpColor = new THREE.Color();
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    stageEl.appendChild(renderer.domElement);
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(38, 1, .1, 60);
+    raycaster = new THREE.Raycaster();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xf3c8d8, .95));
+    var key = new THREE.DirectionalLight(0xffffff, .85);
+    key.position.set(2.5, 4, 3);
+    scene.add(key);
+    var fill = new THREE.DirectionalLight(0xd8e8ff, .35);
+    fill.position.set(-3, 1.5, -2);
+    scene.add(fill);
+    var rim = new THREE.PointLight(0xffc2d4, .5, 20);
+    rim.position.set(0, 2, -3.5);
+    scene.add(rim);
+    toyGroup = new THREE.Group();
+    scene.add(toyGroup);
+    shadowMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(1.12, 36),
+      new THREE.MeshBasicMaterial({ color: 0x7a3050, transparent: true, opacity: .17, depthWrite: false })
+    );
+    shadowMesh.rotation.x = -Math.PI / 2;
+    scene.add(shadowMesh);
+    resize();
+  }
+
+  function resize() {
+    if (!renderer) return;
+    var w = stageEl.clientWidth, h = stageEl.clientHeight;
+    if (w < 10 || h < 10) return;
+    if (w === lastW && h === lastH) return;
+    lastW = w; lastH = h;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+
+  function smoothstep(a, b, x) {
+    var t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  }
+  /* 单位球方向 -> 该款捏捏的静止形状点 */
+  function shapePoint(t, dx, dy, dz, out) {
+    var sx = t.sx || 1, sy = t.sy || 1, sz = t.sz || 1;
+    var x = dx, y = dy, z = dz;
+    if (t.box) {
+      var e = 1 - t.box * .52;
+      x = Math.sign(x) * Math.pow(Math.abs(x), e);
+      y = Math.sign(y) * Math.pow(Math.abs(y), e);
+      z = Math.sign(z) * Math.pow(Math.abs(z), e);
+      var m = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) || 1;
+      x = x / m * .92; y = y / m * .92; z = z / m * .92;
+    }
+    var f = 1;
+    if (t.taper) {
+      f = 1 - t.taper * .42 * ((dy + 1) / 2);
+      if (t.taper < 0) f *= .58 + .42 * ((dy + 1) / 2);
+    }
+    if (t.egg) f *= 1 - .2 * t.egg * smoothstep(-.1, 1, dy) + .05 * t.egg * smoothstep(.1, -1, dy);
+    if (t.stack) {
+      f *= 1 - .15 * Math.exp(-Math.pow((dy + .34) / .1, 2))
+             - .15 * Math.exp(-Math.pow((dy - .34) / .1, 2));
+    }
+    if (t.pouch) {
+      sz = .4;
+      f *= 1 + .1 * smoothstep(.2, -1, dy);
+      z *= 1 - .5 * smoothstep(.5, 1, dy);
+      y = dy > .82 ? .82 + (dy - .82) * .45 : dy;
+    }
+    x *= sx * f; z *= sz * f; y *= sy;
+    var flatAt = -sy * .55, flatK = t.pouch ? .4 : .55;
+    if (y < flatAt) y = flatAt + (y - flatAt) * flatK;
+    out[0] = x; out[1] = y; out[2] = z;
+    return out;
+  }
+
+  var RAINBOW = [0xff8fab, 0xffb35c, 0xffd93d, 0x7dd8a8, 0x7db4ff, 0xc084fc];
+  function patternColor(t, x, y, z, rand, col) {
+    var THREE = window.THREE;
+    var sy = t.sy || 1, ny = Math.max(-1, Math.min(1, y / sy));
+    var ang = Math.atan2(z, x);
+    var c1 = new THREE.Color(t.c[0]), c2 = new THREE.Color(t.c[1] || t.c[0]),
+        c3 = new THREE.Color(t.c[2] || t.c[1] || t.c[0]);
+    switch (t.pat) {
+      case "rainbow": {
+        var band = Math.floor((ny + 1) / 2 * 6) % 6;
+        col.set(RAINBOW[band]); break;
+      }
+      case "burger":
+        if (ny > .42) col.copy(c1);
+        else if (ny > .2) col.copy(c2).offsetHSL(0, 0, Math.sin(ang * 7) * .04);
+        else if (ny > .02) col.set(0xffc93d);
+        else if (ny > -.3) col.copy(c3);
+        else col.copy(c1).offsetHSL(0, 0, -.05);
+        break;
+      case "fries":
+        if (ny < -.05) col.copy(c3).offsetHSL(0, 0, ny < -.55 ? .12 : 0);
+        else col.copy(c1).offsetHSL(0, 0, (Math.floor((x + 1) * 4.5) % 2) * .05 - .02);
+        break;
+      case "donut":
+        if (y > .1) { col.copy(c2); if (rand > .9) col.set(RAINBOW[Math.floor(rand * 997) % 6]); }
+        else col.copy(c1);
+        break;
+      case "carrot":
+        col.copy(c1).lerp(c2, .5 + .5 * Math.sin(y * 13 + rand));
+        break;
+      case "bun":
+        col.copy(c1).lerp(c2, smoothstep(.5, -.2, ny) * .35);
+        break;
+      case "bread":
+        col.copy(c1).lerp(c2, smoothstep(-.1, .95, ny));
+        if (ny > .55 && Math.abs(Math.sin(x * 6)) < .18) col.lerp(c1, .7);
+        break;
+      case "mintchip":
+        col.copy(c1); if (rand > .92) col.copy(c2);
+        break;
+      case "eggwhite":
+        col.copy(c1).offsetHSL(0, 0, (rand - .5) * .03);
+        break;
+      case "mango":
+        col.copy(c2).lerp(c1, (ny + 1) / 2);
+        if (ny > .3 && x > .2) col.lerp(new THREE.Color(0xff8fab), .3 * smoothstep(.3, 1, ny));
+        break;
+      case "choco":
+        col.copy(c1).offsetHSL(0, 0, (rand - .5) * .06);
+        break;
+      case "melon":
+        col.copy(Math.sin(ang * 9 + y * 1.6) > .25 ? c2 : c1);
+        if (ny < -.8) col.lerp(new THREE.Color(0xf7e8a0), .5);
+        break;
+      case "berry":
+        col.copy(c1).offsetHSL(0, 0, ny * .04);
+        if (rand > .935) col.copy(c2);
+        if (ny > .86) col.lerp(new THREE.Color(0x7fbf4d), .55);
+        break;
+      case "apple":
+        if (ny > .34) col.copy(c1);
+        else if (ny > .05) col.copy(c3);
+        else if (ny > -.34) col.copy(c2);
+        else col.copy(c3).offsetHSL(0, 0, -.03);
+        if (ny > .9 && Math.hypot(x, z) < .3) col.copy(c3);
+        break;
+      case "citrus": {
+        var seg = Math.abs(Math.sin(ang * 6)) < .16;
+        if (ny > .34) col.copy(seg ? c3 : c1);
+        else if (ny > .05) col.copy(c3);
+        else if (ny > -.34) col.copy(seg ? c3 : c2);
+        else col.copy(c3).offsetHSL(0, 0, -.03);
+        break;
+      }
+      case "malt":
+        col.copy(c2).lerp(c1, (ny + 1) / 2).offsetHSL(0, 0, (rand - .5) * .04);
+        break;
+      case "butter":
+        col.copy(c2).lerp(c1, (ny + 1) / 2);
+        break;
+      case "fizz":
+        col.copy(c2).lerp(c1, (ny + 1) / 2);
+        if (rand > .95) col.offsetHSL(0, 0, .14);
+        break;
+      case "cake":
+        if (ny > .5 + Math.sin(ang * 8) * .07) col.copy(c2);
+        else if (ny > .05) col.copy(c1);
+        else if (ny > -.45) col.copy(c2).offsetHSL(0, 0, .05);
+        else col.copy(c1);
+        break;
+      case "cream":
+        col.copy(c1).lerp(c2, smoothstep(.2, -1, ny) * .6);
+        break;
+      case "slime":
+        col.copy(c2).lerp(c1, (ny + 1) / 2);
+        break;
+      case "skinPink": case "skinClear":
+        col.copy(c1).lerp(c2, .25 + .2 * rand);
+        break;
+      default: /* clay */
+        col.copy(c1).offsetHSL(0, 0, (rand - .5) * .035);
+    }
+    return col;
+  }
+
+  function mat(color, rough, extra) {
+    var THREE = window.THREE;
+    var m = new THREE.MeshStandardMaterial({ color: color, roughness: rough == null ? .6 : rough });
+    if (extra) for (var k in extra) m[k] = extra[k];
+    return m;
+  }
+  function addFace(g, z, eyeY, scale) {
+    var THREE = window.THREE;
+    var dark = mat(0x43222f, .4);
+    [-1, 1].forEach(function (s) {
+      var eye = new THREE.Mesh(new THREE.SphereGeometry(.055 * scale, 14, 12), dark);
+      eye.position.set(s * .3 * scale, eyeY, z);
+      eye.scale.z = .45;
+      g.add(eye);
+      var hl = new THREE.Mesh(new THREE.SphereGeometry(.018 * scale, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      hl.position.set(s * .3 * scale + .02, eyeY + .025, z + .028);
+      g.add(hl);
+      var cheek = new THREE.Mesh(new THREE.SphereGeometry(.085 * scale, 12, 10),
+        mat(0xff9fbe, .8, { transparent: true, opacity: .75 }));
+      cheek.position.set(s * .52 * scale, eyeY - .14 * scale, z - .06);
+      cheek.scale.set(1, .62, .3);
+      g.add(cheek);
+    });
+    var mouth = new THREE.Mesh(
+      new THREE.TorusGeometry(.085 * scale, .02 * scale, 8, 18, Math.PI), dark);
+    mouth.position.set(0, eyeY - .1 * scale, z + .01);
+    mouth.rotation.z = Math.PI;
+    g.add(mouth);
+  }
+  function buildDeco(t) {
+    var THREE = window.THREE;
+    var g = new THREE.Group();
+    if (!t.deco) return g;
+    var i, m;
+    if (t.deco === "sesame") {
+      var sm = mat(0xfff3d6, .7);
+      for (i = 0; i < 30; i++) {
+        var a = Math.random() * Math.PI * 2, r = Math.random() * .75;
+        m = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 6), sm);
+        m.position.set(Math.cos(a) * r * 1.05, .72 * Math.sqrt(Math.max(0, 1 - r * r)) + .02, Math.sin(a) * r * .9);
+        m.scale.set(1.5, .55, .8);
+        m.rotation.y = Math.random() * 3;
+        g.add(m);
+      }
+    } else if (t.deco === "fries") {
+      var fm = mat(0xffd93d, .55), fm2 = mat(0xf5b301, .55);
+      for (i = 0; i < 11; i++) {
+        m = new THREE.Mesh(new THREE.BoxGeometry(.13, .95 + Math.random() * .4, .13), i % 2 ? fm : fm2);
+        m.position.set(-.55 + i * .11 + (Math.random() - .5) * .05, .95, (Math.random() - .5) * .3);
+        m.rotation.z = (Math.random() - .5) * .22;
+        m.rotation.x = (Math.random() - .5) * .18;
+        g.add(m);
+      }
+    } else if (t.deco === "leaves" || t.deco === "berryTop") {
+      var lm = mat(0x3fae5a, .65), topY = t.deco === "leaves" ? 1.05 : .98;
+      for (i = 0; i < (t.deco === "leaves" ? 3 : 6); i++) {
+        m = new THREE.Mesh(new THREE.ConeGeometry(.13, .5, 8), lm);
+        var aa = i / (t.deco === "leaves" ? 3 : 6) * Math.PI * 2;
+        m.position.set(Math.cos(aa) * .16, topY + .16, Math.sin(aa) * .16);
+        m.rotation.set(Math.sin(aa) * .55, 0, -Math.cos(aa) * .55);
+        if (t.deco === "berryTop") m.scale.set(1, .6, .45);
+        g.add(m);
+      }
+      var stem = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, .3, 8), mat(0x2f8a44, .7));
+      stem.position.y = topY + .18;
+      stem.rotation.z = .25;
+      g.add(stem);
+    } else if (t.deco === "sausage") {
+      var smat = mat(0xc65a3a, .45);
+      m = new THREE.Mesh(new THREE.CylinderGeometry(.21, .21, 2.15, 18), smat);
+      m.rotation.z = Math.PI / 2;
+      m.position.y = .42;
+      g.add(m);
+      [-1.07, 1.07].forEach(function (x) {
+        var cap = new THREE.Mesh(new THREE.SphereGeometry(.21, 16, 12), smat);
+        cap.position.set(x, .42, 0);
+        g.add(cap);
+      });
+      var mustard = new THREE.Mesh(new THREE.TorusGeometry(.16, .035, 8, 20), mat(0xffc93d, .5));
+      mustard.position.set(-.5, .6, .1); mustard.rotation.x = 1.2;
+      g.add(mustard);
+      var mustard2 = mustard.clone();
+      mustard2.position.x = .45;
+      g.add(mustard2);
+    } else if (t.deco === "breadCut") {
+      for (i = -1; i <= 1; i++) {
+        m = new THREE.Mesh(new THREE.BoxGeometry(.09, .05, .62), mat(0xf7dcb0, .8));
+        m.position.set(i * .42, .76, 0);
+        m.rotation.z = .5;
+        g.add(m);
+      }
+    } else if (t.deco === "cone") {
+      m = new THREE.Mesh(new THREE.ConeGeometry(.62, 1.05, 24, 1, true), mat(0xd9a066, .75, { side: THREE.DoubleSide }));
+      m.rotation.x = Math.PI;
+      m.position.y = -1.05;
+      g.add(m);
+      var rim2 = new THREE.Mesh(new THREE.TorusGeometry(.62, .05, 10, 28), mat(0xc4834a, .7));
+      rim2.rotation.x = Math.PI / 2;
+      rim2.position.y = -.53;
+      g.add(rim2);
+      var stick = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, .5, 10), mat(0xf3d3ae, .8));
+      stick.position.y = -1.78;
+      g.add(stick);
+    } else if (t.deco === "cake") {
+      m = new THREE.Mesh(new THREE.SphereGeometry(.24, 18, 14), mat(0xff4d6d, .35));
+      m.position.set(.28, .92, .18);
+      m.scale.y = 1.15;
+      g.add(m);
+      var leaf = new THREE.Mesh(new THREE.ConeGeometry(.14, .22, 8), mat(0x3fae5a, .65));
+      leaf.position.set(.28, 1.2, .18);
+      g.add(leaf);
+      for (i = 0; i < 7; i++) {
+        var aa2 = i / 7 * Math.PI * 2;
+        var dollop = new THREE.Mesh(new THREE.SphereGeometry(.13, 12, 10), mat(0xffffff, .5));
+        dollop.position.set(Math.cos(aa2) * .82, .78, Math.sin(aa2) * .82);
+        dollop.scale.y = .75;
+        g.add(dollop);
+      }
+      addFace(g, .98, .18, 1);
+    } else if (t.deco === "cat") {
+      [-1, 1].forEach(function (s) {
+        var ear = new THREE.Mesh(new THREE.ConeGeometry(.26, .48, 14), mat(0xfdf3e3, .7));
+        ear.position.set(s * .58, .88, 0);
+        ear.rotation.z = -s * .28;
+        g.add(ear);
+        var inner = new THREE.Mesh(new THREE.ConeGeometry(.14, .3, 12), mat(0xffb8cc, .7));
+        inner.position.set(s * .56, .86, .13);
+        inner.rotation.z = -s * .28;
+        g.add(inner);
+      });
+      addFace(g, .94, .12, 1.05);
+      var nose = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), mat(0xff8fab, .5));
+      nose.position.set(0, -.02, 1.0);
+      nose.scale.set(1.3, .8, .6);
+      g.add(nose);
+    }
+    return g;
+  }
+
+  function disposeGroup(g) {
+    if (!g) return;
+    g.traverse(function (o) {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (mm) { mm.dispose(); });
+      }
+    });
+    if (g.parent) g.parent.remove(g);
+  }
+
+  function loadToy(t) {
+    var THREE = window.THREE;
+    if (!renderer) return;
+    clearPointers();
+    disposeGroup(toyGroup);
+    toyGroup = new THREE.Group();
+    scene.add(toyGroup);
+    shell = null; extras = null;
+
+    var geo = t.torus
+      ? new THREE.TorusGeometry(.66, .37, 26, 46)
+      : new THREE.SphereGeometry(1, 40, 28);
+    var pa = geo.attributes.position;
+    vertCount = pa.count;
+    rest = new Float32Array(vertCount * 3);
+    pos = new Float32Array(vertCount * 3);
+    vel = new Float32Array(vertCount * 3);
+    vertRand = new Float32Array(vertCount);
+    mixAmt = new Float32Array(vertCount);
+    var colors = new Float32Array(vertCount * 3);
+    baseColors = new Float32Array(vertCount * 3);
+    var p = [0, 0, 0], col = new THREE.Color();
+    var rotX = t.torus ? 1.15 : 0, cosR = Math.cos(rotX), sinR = Math.sin(rotX);
+    var minY = 1e9;
+    for (var i = 0; i < vertCount; i++) {
+      var vx = pa.getX(i), vy = pa.getY(i), vz = pa.getZ(i);
+      if (t.torus) {
+        var ty = vy * cosR - vz * sinR, tz = vy * sinR + vz * cosR;
+        p[0] = vx; p[1] = ty; p[2] = tz;
+      } else {
+        var len = Math.hypot(vx, vy, vz) || 1;
+        shapePoint(t, vx / len, vy / len, vz / len, p);
+      }
+      rest[i * 3] = pos[i * 3] = p[0];
+      rest[i * 3 + 1] = pos[i * 3 + 1] = p[1];
+      rest[i * 3 + 2] = pos[i * 3 + 2] = p[2];
+      if (p[1] < minY) minY = p[1];
+      vertRand[i] = Math.random();
+      patternColor(t, p[0], p[1], p[2], vertRand[i], col);
+      colors[i * 3] = baseColors[i * 3] = col.r;
+      colors[i * 3 + 1] = baseColors[i * 3 + 1] = col.g;
+      colors[i * 3 + 2] = baseColors[i * 3 + 2] = col.b;
+    }
+    origRest = new Float32Array(rest);
+    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    geo.attributes.position.setUsage(THREE.DynamicDrawUsage);
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 3.2);
+    bodyGeo = geo;
+    /* 邻居表（拉普拉斯平滑用） */
+    var idx = geo.index ? geo.index.array : null;
+    var sets = [];
+    for (i = 0; i < vertCount; i++) sets.push({});
+    if (idx) {
+      for (i = 0; i < idx.length; i += 3) {
+        var a = idx[i], b = idx[i + 1], c = idx[i + 2];
+        sets[a][b] = 1; sets[a][c] = 1;
+        sets[b][a] = 1; sets[b][c] = 1;
+        sets[c][a] = 1; sets[c][b] = 1;
+      }
+    }
+    neighbors = sets.map(function (s) { return Object.keys(s).map(Number); });
+    V0 = Math.abs(meshVolume(pos, idx)) || 1;
+
+    var bodyMat = new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: t.rough == null ? .58 : t.rough,
+      clearcoat: t.clear == null ? .3 : t.clear,
+      clearcoatRoughness: .45,
+      transparent: (t.opacity || 1) < 1,
+      opacity: t.opacity || 1,
+      depthWrite: (t.opacity || 1) >= .9
+    });
+    bodyMesh = new THREE.Mesh(geo, bodyMat);
+    bodyMesh.visible = t.kind !== "slime";
+    toyGroup.add(bodyMesh);
+
+    decoGroup = buildDeco(t);
+    toyGroup.add(decoGroup);
+
+    floorY = t.deco === "cone" ? -2.05 : Math.min(-.98, minY - .04);
+    shadowMesh.position.y = floorY - .02;
+    camDistT = camDist = (t.id === "hotdog" || t.deco === "cone") ? 5.3 : 4.4;
+    camTheta = .32; camPhi = t.pouch ? .92 : 1.12;
+
+    if (t.wax) buildShell(t);
+    buildExtras(t);
+    updateDesc();
+  }
+
+  function meshVolume(p, idx) {
+    if (!idx) return 1;
+    var v = 0;
+    for (var i = 0; i < idx.length; i += 3) {
+      var a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
+      v += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1])
+         - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c])
+         + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]);
+    }
+    return v / 6;
+  }
+
+  /* ---------- 蜡壳：球面预分碎片，跟随软体，超阈值先裂后掉 ---------- */
+  function buildShell(t) {
+    var THREE = window.THREE;
+    var src = t.torus
+      ? new THREE.TorusGeometry(.66, .395, 20, 38).toNonIndexed()
+      : new THREE.IcosahedronGeometry(1, 3);
+    var sp = src.attributes.position;
+    var faceCount = sp.count / 3;
+    var p = [0, 0, 0];
+    var rotX = t.torus ? 1.15 : 0, cosR = Math.cos(rotX), sinR = Math.sin(rotX);
+    var sRest = new Float32Array(sp.count * 3);
+    for (var i = 0; i < sp.count; i++) {
+      var vx = sp.getX(i), vy = sp.getY(i), vz = sp.getZ(i);
+      if (t.torus) {
+        p[0] = vx; p[1] = vy * cosR - vz * sinR; p[2] = vy * sinR + vz * cosR;
+      } else {
+        var len = Math.hypot(vx, vy, vz) || 1;
+        shapePoint(t, vx / len, vy / len, vz / len, p);
+        p[0] = p[0] * 1.03 + vx / len * .014;
+        p[1] = p[1] * 1.03 + vy / len * .014;
+        p[2] = p[2] * 1.03 + vz / len * .014;
+      }
+      sRest[i * 3] = p[0]; sRest[i * 3 + 1] = p[1]; sRest[i * 3 + 2] = p[2];
+    }
+    /* 碎片种子：斐波那契球面撒点，面按质心归到最近种子 */
+    var SEEDS = 150, seeds = [];
+    for (i = 0; i < SEEDS; i++) {
+      var yy = 1 - (i / (SEEDS - 1)) * 2, rr = Math.sqrt(Math.max(0, 1 - yy * yy));
+      var th = i * 2.39996;
+      seeds.push([Math.cos(th) * rr, yy, Math.sin(th) * rr]);
+    }
+    var shardOfFace = new Int16Array(faceCount);
+    var shardFaces = [];
+    for (i = 0; i < SEEDS; i++) shardFaces.push([]);
+    for (var f = 0; f < faceCount; f++) {
+      var cx = 0, cy = 0, cz = 0;
+      for (var k = 0; k < 3; k++) {
+        cx += sRest[(f * 3 + k) * 3]; cy += sRest[(f * 3 + k) * 3 + 1]; cz += sRest[(f * 3 + k) * 3 + 2];
+      }
+      var cl = Math.hypot(cx, cy, cz) || 1;
+      cx /= cl; cy /= cl; cz /= cl;
+      var best = 0, bd = -2;
+      for (var s2 = 0; s2 < SEEDS; s2++) {
+        var d = cx * seeds[s2][0] + cy * seeds[s2][1] + cz * seeds[s2][2];
+        if (d > bd) { bd = d; best = s2; }
+      }
+      shardOfFace[f] = best;
+      shardFaces[best].push(f);
+    }
+    /* 每个壳顶点绑定最近的软体顶点（空间哈希加速） */
+    var cell = .22, grid = {};
+    function gkey(x, y, z) {
+      return Math.floor(x / cell) + "," + Math.floor(y / cell) + "," + Math.floor(z / cell);
+    }
+    for (i = 0; i < vertCount; i++) {
+      var key = gkey(rest[i * 3], rest[i * 3 + 1], rest[i * 3 + 2]);
+      (grid[key] = grid[key] || []).push(i);
+    }
+    function nearestVert(x, y, z) {
+      var gx = Math.floor(x / cell), gy = Math.floor(y / cell), gz = Math.floor(z / cell);
+      var bestI = 0, bestD = 1e9;
+      for (var ring = 0; ring <= 2; ring++) {
+        for (var ax = -ring; ax <= ring; ax++)
+        for (var ay = -ring; ay <= ring; ay++)
+        for (var az = -ring; az <= ring; az++) {
+          if (ring && Math.max(Math.abs(ax), Math.abs(ay), Math.abs(az)) < ring) continue;
+          var bucket = grid[(gx + ax) + "," + (gy + ay) + "," + (gz + az)];
+          if (!bucket) continue;
+          for (var j = 0; j < bucket.length; j++) {
+            var vi = bucket[j];
+            var dd = Math.pow(rest[vi * 3] - x, 2) + Math.pow(rest[vi * 3 + 1] - y, 2) +
+                     Math.pow(rest[vi * 3 + 2] - z, 2);
+            if (dd < bestD) { bestD = dd; bestI = vi; }
+          }
+        }
+        if (bestD < 1e8) break;
+      }
+      return bestI;
+    }
+    var bind = new Int32Array(sp.count);
+    var offset = new Float32Array(sp.count * 3);
+    for (i = 0; i < sp.count; i++) {
+      var vi2 = nearestVert(sRest[i * 3], sRest[i * 3 + 1], sRest[i * 3 + 2]);
+      bind[i] = vi2;
+      offset[i * 3] = sRest[i * 3] - rest[vi2 * 3];
+      offset[i * 3 + 1] = sRest[i * 3 + 1] - rest[vi2 * 3 + 1];
+      offset[i * 3 + 2] = sRest[i * 3 + 2] - rest[vi2 * 3 + 2];
+    }
+    var shards = [];
+    var waxCol = new THREE.Color(t.wax.color);
+    var sColors = new Float32Array(sp.count * 3);
+    shardFaces.forEach(function (faces, si) {
+      if (!faces.length) return;
+      var cen = [0, 0, 0], n = 0;
+      faces.forEach(function (fc) {
+        for (var k2 = 0; k2 < 3; k2++) {
+          cen[0] += sRest[(fc * 3 + k2) * 3];
+          cen[1] += sRest[(fc * 3 + k2) * 3 + 1];
+          cen[2] += sRest[(fc * 3 + k2) * 3 + 2];
+          n++;
+        }
+      });
+      cen = [cen[0] / n, cen[1] / n, cen[2] / n];
+      var shade = .9 + Math.random() * .16;
+      var sh = {
+        faces: faces, cen: cen, shade: shade,
+        dmg: 0, hp: (.55 + Math.random() * .5) * (t.waxHp || 1),
+        stage: 0, vel: [0, 0, 0], axis: [Math.random() - .5, Math.random() - .5, Math.random() - .5],
+        angle: 0, angVel: 0, cur: cen.slice(), settled: false
+      };
+      var al = Math.hypot(sh.axis[0], sh.axis[1], sh.axis[2]) || 1;
+      sh.axis = [sh.axis[0] / al, sh.axis[1] / al, sh.axis[2] / al];
+      shards.push(sh);
+      faces.forEach(function (fc) {
+        for (var k3 = 0; k3 < 3; k3++) {
+          var vi3 = fc * 3 + k3;
+          sColors[vi3 * 3] = Math.min(1, waxCol.r * shade);
+          sColors[vi3 * 3 + 1] = Math.min(1, waxCol.g * shade);
+          sColors[vi3 * 3 + 2] = Math.min(1, waxCol.b * shade);
+        }
+      });
+    });
+    var sGeo = new THREE.BufferGeometry();
+    var sPos = new Float32Array(sRest);
+    sGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3).setUsage(THREE.DynamicDrawUsage));
+    sGeo.setAttribute("color", new THREE.BufferAttribute(sColors, 3).setUsage(THREE.DynamicDrawUsage));
+    sGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 4);
+    var sMat = new THREE.MeshPhysicalMaterial({
+      vertexColors: true, roughness: .34, clearcoat: .65, clearcoatRoughness: .3,
+      transparent: t.wax.op < .98, opacity: t.wax.op,
+      side: THREE.DoubleSide, depthWrite: t.wax.op > .8
+    });
+    var mesh = new THREE.Mesh(sGeo, sMat);
+    toyGroup.add(mesh);
+    shell = {
+      mesh: mesh, geo: sGeo, rest: sRest, pos: sPos, colors: sColors,
+      bind: bind, offset: offset, shards: shards, broken: 0,
+      waxCol: waxCol, celebrated: false
+    };
+    src.dispose();
+  }
+
+  function updateDesc() {
+    var txt = curToy.desc;
+    if (shell && shell.shards.length) {
+      var pct = Math.round(shell.broken / shell.shards.length * 100);
+      if (pct > 0 && pct < 100) txt = "蜡壳已碎 " + pct + "% · " + txt;
+      else if (pct >= 100) txt = "蜡壳全碎啦，软芯随便捏 · 点「换一只新的」再来";
+    }
+    $("hallToyDesc").textContent = txt;
+  }
+
+  /* ---------- 手势：戳 / 捏 / 压 / 转视角 ---------- */
+  var pointers = new Map();
+  var lastCrackleAt = 0, lastTickAt = 0;
+  function clearPointers() { pointers.clear(); }
+  function activeFingers() {
+    var out = [];
+    pointers.forEach(function (p) {
+      if (p.fingers) p.fingers.forEach(function (f) { out.push(f); });
+    });
+    return out;
+  }
+  function camRight() {
+    var THREE = window.THREE;
+    var v = new THREE.Vector3();
+    camera.getWorldDirection(v);
+    var right = new THREE.Vector3().crossVectors(v, new THREE.Vector3(0, 1, 0)).normalize();
+    return right;
+  }
+  function rayHit(clientX, clientY) {
+    var THREE = window.THREE;
+    if (!renderer || !bodyMesh) return null;
+    var r = stageEl.getBoundingClientRect();
+    var ndc = new THREE.Vector2(
+      ((clientX - r.left) / r.width) * 2 - 1,
+      -((clientY - r.top) / r.height) * 2 + 1
+    );
+    raycaster.setFromCamera(ndc, camera);
+    if (curToy.kind === "slime") {
+      var center = new THREE.Vector3(0, -.3, 0);
+      var hitP = new THREE.Vector3();
+      var sphere = new THREE.Sphere(center, 1.15);
+      if (raycaster.ray.intersectSphere(sphere, hitP)) {
+        var n = hitP.clone().sub(center).normalize();
+        return { point: hitP, normal: n };
+      }
+      return null;
+    }
+    var hits = raycaster.intersectObject(bodyMesh);
+    if (hits.length) {
+      var h = hits[0];
+      var normal = h.face ? h.face.normal.clone() : h.point.clone().normalize();
+      if (normal.dot(raycaster.ray.direction) > 0) normal.negate();
+      return { point: h.point.clone(), normal: normal };
+    }
+    return null;
+  }
+  function makeFinger(point, dir, radius, depthT) {
+    return {
+      point: [point.x, point.y, point.z],
+      dir: [dir.x, dir.y, dir.z],
+      radius: radius, depth: 0, depthT: depthT,
+      speed: 0, lastX: point.x, lastY: point.y
+    };
+  }
+  function pinchFingers(anchorY) {
+    var right = camRight();
+    var sx = (curToy.sx || 1) * .92;
+    var cy = Math.max(-.6, Math.min(.6, anchorY * .7));
+    var lp = { x: -right.x * sx, y: cy, z: -right.z * sx };
+    var rp = { x: right.x * sx, y: cy, z: right.z * sx };
+    return [
+      makeFinger(lp, right, .8, .46),
+      makeFinger(rp, { x: -right.x, y: 0, z: -right.z }, .8, .46)
+    ];
+  }
+  function pressSoundStart() {
+    var kind = curToy.kind, snd = curToy.sound;
+    if (kind === "slime") squelch(false);
+    else if (snd === "fizz") fizzTick(1);
+    else if (snd === "gel") {
+      tone(220 + Math.random() * 60, 90, .28, "sine", .16);
+      noiseBurst(.16, 500, .05, 0, "lowpass", .7);
+    } else if (snd === "beads") rattle(1);
+    else if (snd === "soap") tone(700 + Math.random() * 200, 1150, .14, "sine", .07);
+    else if (bridge.playSquish) bridge.playSquish(.55);
+    if (shell && bridge.playCrackle) bridge.playCrackle(.45);
+  }
+  function squelch(up) {
+    var n = 5 + Math.floor(Math.random() * 4);
+    for (var i = 0; i < n; i++) {
+      var f = 500 + Math.random() * 700;
+      tone(f, f * (up ? 1.7 : .55), .07, "sine", .05, i * .028);
+    }
+  }
+  function fizzTick(strength) {
+    var n = 3 + Math.round(strength * 4);
+    for (var i = 0; i < n; i++) {
+      noiseBurst(.025, 3200 + Math.random() * 2600, .035, i * .03, "highpass", .8);
+      if (Math.random() < .5) tone(1400 + Math.random() * 1600, 700, .04, "sine", .025, i * .03);
+    }
+  }
+  function rattle(strength) {
+    var n = 3 + Math.round(strength * 3);
+    for (var i = 0; i < n; i++) {
+      noiseBurst(.02, 2000 + Math.random() * 1800, .06, i * .035, "bandpass", 2.2);
+    }
+  }
+  function onDown(id, x, y) {
+    if (threeState !== "ready" || !bodyMesh) return;
+    if (pointers.size >= 2) return;
+    var hit = rayHit(x, y);
+    var hasFinger = activeFingers().length > 0;
+    if (hit && pointers.size === 0 || hit && hasFinger) {
+      var fingers;
+      if (tool === "pinch" && !hasFinger) {
+        fingers = pinchFingers(hit.point.y);
+      } else if (tool === "palm" && !hasFinger) {
+        var THREE = window.THREE;
+        var fwd = new THREE.Vector3();
+        camera.getWorldDirection(fwd);
+        var pp = fwd.clone().multiplyScalar(-1.0);
+        pp.y = Math.max(-.3, Math.min(.5, hit.point.y * .6));
+        fingers = [makeFinger(pp, fwd, 1.25, .44)];
+      } else {
+        fingers = [makeFinger(hit.point, hit.normal.clone().negate(),
+          tool === "palm" ? 1.1 : .46, tool === "palm" ? .42 : .54)];
+      }
+      pointers.set(id, { type: "finger", x: x, y: y, fingers: fingers, maxDeform: 0, t: performance.now() });
+      pressSoundStart();
+      vibrate(10);
+    } else {
+      pointers.set(id, { type: "orbit", x: x, y: y, lastX: x, lastY: y });
+    }
+  }
+  function onMove(id, x, y) {
+    var p = pointers.get(id);
+    if (!p) return;
+    if (p.type === "orbit") {
+      var others = [];
+      pointers.forEach(function (q, qid) { if (qid !== id && q.type === "orbit") others.push(q); });
+      if (others.length) {
+        /* 双指拖空白：捏合缩放 + 中点转视角 */
+        var o = others[0];
+        var oldDist = Math.hypot(p.x - o.x, p.y - o.y);
+        var newDist = Math.hypot(x - o.x, y - o.y);
+        if (oldDist > 10) camDistT = Math.max(3.1, Math.min(6.8, camDistT * oldDist / Math.max(10, newDist)));
+        camTheta -= ((x - p.x) / 2) * .005;
+        camPhi = Math.max(.35, Math.min(1.45, camPhi - ((y - p.y) / 2) * .005));
+      } else {
+        camTheta -= (x - p.lastX) * .008;
+        camPhi = Math.max(.35, Math.min(1.45, camPhi - (y - p.lastY) * .008));
+      }
+      p.lastX = x; p.lastY = y; p.x = x; p.y = y;
+      return;
+    }
+    p.x = x; p.y = y;
+    var hit = rayHit(x, y);
+    if (!hit) return;
+    if (tool === "pinch" && p.fingers.length === 2) {
+      var fresh = pinchFingers(hit.point.y);
+      p.fingers.forEach(function (f, i) {
+        f.speed = Math.hypot(fresh[i].point[0] - f.point[0], fresh[i].point[1] - f.point[1]);
+        f.point = fresh[i].point; f.dir = fresh[i].dir;
+      });
+    } else if (tool === "palm" && p.fingers.length === 1 && p.fingers[0].radius > 1) {
+      p.fingers[0].point[1] = Math.max(-.3, Math.min(.5, hit.point.y * .6));
+      p.fingers[0].speed = .02;
+    } else {
+      var f0 = p.fingers[0];
+      f0.speed = Math.hypot(hit.point.x - f0.point[0], hit.point.y - f0.point[1]);
+      f0.point = [hit.point.x, hit.point.y, hit.point.z];
+      var n = hit.normal.clone().negate();
+      f0.dir = [n.x, n.y, n.z];
+    }
+  }
+  function onUp(id) {
+    var p = pointers.get(id);
+    if (!p) return;
+    pointers.delete(id);
+    if (p.type === "finger") {
+      var power = Math.min(1, p.maxDeform / .5);
+      if (p.maxDeform > .15) {
+        bump(1, 2.5 + power * 4.5);
+        if (curToy.kind === "slime") squelch(true);
+        else if (curToy.sound === "fizz") fizzTick(1.4);
+        else if (bridge.playPop) bridge.playPop(.9 + power * .45);
+        vibrate(16);
+      }
+    }
+  }
+  stageEl.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "touch") return;
+    e.preventDefault();
+    onDown("m" + e.pointerId, e.clientX, e.clientY);
+  });
+  stageEl.addEventListener("pointermove", function (e) {
+    if (e.pointerType === "touch") return;
+    onMove("m" + e.pointerId, e.clientX, e.clientY);
+  });
+  ["pointerup", "pointercancel"].forEach(function (type) {
+    stageEl.addEventListener(type, function (e) {
+      if (e.pointerType === "touch") return;
+      onUp("m" + e.pointerId);
+    });
+  });
+  stageEl.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    camDistT = Math.max(3.1, Math.min(6.8, camDistT + (e.deltaY > 0 ? .35 : -.35)));
+  }, { passive: false });
+  function bindHallTouch(type, fn) {
+    stageEl.addEventListener(type, function (e) {
+      if (e.cancelable) e.preventDefault();
+      for (var i = 0; i < e.changedTouches.length; i++) {
+        var t = e.changedTouches[i];
+        fn("t" + t.identifier, t.clientX, t.clientY);
+      }
+    }, { passive: false });
+  }
+  bindHallTouch("touchstart", onDown);
+  bindHallTouch("touchmove", onMove);
+  bindHallTouch("touchend", onUp);
+  bindHallTouch("touchcancel", onUp);
+  stageEl.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  /* ---------- 软体物理：形状匹配弹簧 + 邻居平滑 + 体积守恒 + 塑性 ---------- */
+  function stepBody(dt) {
+    if (!bodyMesh || curToy.kind === "slime") { deformNow = 0; return; }
+    var feelP = FEELS[feel];
+    var plastic = Math.max(feelP.plastic, (curToy.plastic || 0) * (feel === "bouncy" ? .35 : 1));
+    var fingers = activeFingers();
+    fingers.forEach(function (f) {
+      f.depth += (f.depthT - f.depth) * Math.min(1, dt * 7);
+    });
+    var sub = 2, sdt = dt / sub;
+    for (var s = 0; s < sub; s++) {
+      for (var i = 0; i < vertCount; i++) {
+        var i3 = i * 3;
+        var px = pos[i3], py = pos[i3 + 1], pz = pos[i3 + 2];
+        var fx = feelP.k * (rest[i3] - px);
+        var fy = feelP.k * (rest[i3 + 1] - py) - feelP.k * .015;
+        var fz = feelP.k * (rest[i3 + 2] - pz);
+        var nb = neighbors[i];
+        if (nb.length) {
+          var ax = 0, ay = 0, az = 0;
+          for (var j = 0; j < nb.length; j++) {
+            ax += pos[nb[j] * 3]; ay += pos[nb[j] * 3 + 1]; az += pos[nb[j] * 3 + 2];
+          }
+          fx += feelP.lap * (ax / nb.length - px);
+          fy += feelP.lap * (ay / nb.length - py);
+          fz += feelP.lap * (az / nb.length - pz);
+        }
+        for (var fi = 0; fi < fingers.length; fi++) {
+          var f = fingers[fi];
+          var dx = px - f.point[0], dy = py - f.point[1], dz = pz - f.point[2];
+          var d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if (d < f.radius) {
+            var w = 1 - d / f.radius;
+            w *= w;
+            var tx = rest[i3] + f.dir[0] * f.depth * w;
+            var ty = rest[i3 + 1] + f.dir[1] * f.depth * w;
+            var tz = rest[i3 + 2] + f.dir[2] * f.depth * w;
+            fx += (tx - px) * 300 * w;
+            fy += (ty - py) * 300 * w;
+            fz += (tz - pz) * 300 * w;
+          }
+        }
+        vel[i3] += fx * sdt; vel[i3 + 1] += fy * sdt; vel[i3 + 2] += fz * sdt;
+      }
+      var dampF = Math.exp(-feelP.damp * sdt);
+      for (i = 0; i < vertCount; i++) {
+        i3 = i * 3;
+        vel[i3] *= dampF; vel[i3 + 1] *= dampF; vel[i3 + 2] *= dampF;
+        pos[i3] += vel[i3] * sdt;
+        pos[i3 + 1] += vel[i3 + 1] * sdt;
+        pos[i3 + 2] += vel[i3 + 2] * sdt;
+        if (pos[i3 + 1] < floorY + .015) {
+          pos[i3 + 1] = floorY + .015;
+          if (vel[i3 + 1] < 0) vel[i3 + 1] *= -.15;
+          vel[i3] *= .8; vel[i3 + 2] *= .8;
+        }
+      }
+      /* 体积守恒：压下去的地方凹了，别处就鼓出来 */
+      var idx = bodyGeo.index ? bodyGeo.index.array : null;
+      var V = Math.abs(meshVolume(pos, idx));
+      if (V > .01) {
+        var scale = Math.pow(V0 / V, 1 / 3);
+        scale = 1 + (scale - 1) * feelP.vol * .75;
+        scale = Math.max(.9, Math.min(1.12, scale));
+        if (Math.abs(scale - 1) > .0004) {
+          for (i = 0; i < vertCount * 3; i++) pos[i] *= scale;
+        }
+      }
+    }
+    /* 塑性：黏土捏出坑就留着（揉混混色也靠它） */
+    var maxD = 0;
+    for (i = 0; i < vertCount; i++) {
+      i3 = i * 3;
+      var ddx = pos[i3] - origRest[i3], ddy = pos[i3 + 1] - origRest[i3 + 1],
+          ddz = pos[i3 + 2] - origRest[i3 + 2];
+      var dd = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz);
+      if (dd > maxD) maxD = dd;
+      if (plastic > 0 && dd > .12) {
+        var drift = plastic * dt * 1.5;
+        for (var ax2 = 0; ax2 < 3; ax2++) {
+          var nv = rest[i3 + ax2] + (pos[i3 + ax2] - rest[i3 + ax2]) * drift;
+          var cap = origRest[i3 + ax2] + Math.max(-.5, Math.min(.5, nv - origRest[i3 + ax2]));
+          rest[i3 + ax2] = cap;
+        }
+      }
+    }
+    deformNow = maxD;
+    pointers.forEach(function (p) {
+      if (p.type === "finger" && maxD > p.maxDeform) p.maxDeform = maxD;
+    });
+    /* 黏土揉混：拖着揉，颜色先出大理石纹再混成一色 */
+    if (curToy.mix && fingers.length) {
+      var THREE = window.THREE;
+      var mixA = new THREE.Color(curToy.mix[0]), mixB = new THREE.Color(curToy.mix[1]);
+      var colAttr = bodyGeo.attributes.color;
+      var touched = false;
+      fingers.forEach(function (f) {
+        if (f.speed < .004 && f.depth < .3) return;
+        for (var i2 = 0; i2 < vertCount; i2++) {
+          var j3 = i2 * 3;
+          var ddx2 = pos[j3] - f.point[0], ddy2 = pos[j3 + 1] - f.point[1],
+              ddz2 = pos[j3 + 2] - f.point[2];
+          var d2 = Math.sqrt(ddx2 * ddx2 + ddy2 * ddy2 + ddz2 * ddz2);
+          if (d2 < f.radius * 1.15) {
+            mixAmt[i2] = Math.min(1.2, mixAmt[i2] + dt * 1.1 * (1 - d2 / (f.radius * 1.15)));
+            var marble = smoothstep(.12, .9,
+              mixAmt[i2] + .16 * Math.sin((origRest[j3] * 3.1 + origRest[j3 + 1] * 5.3 + origRest[j3 + 2] * 2.2) * 2.4));
+            tmpColor.copy(mixA).lerp(mixB, marble);
+            var shade = .94 + vertRand[i2] * .1;
+            colAttr.array[j3] = tmpColor.r * shade;
+            colAttr.array[j3 + 1] = tmpColor.g * shade;
+            colAttr.array[j3 + 2] = tmpColor.b * shade;
+            touched = true;
+          }
+        }
+        f.speed *= .6;
+      });
+      if (touched) colAttr.needsUpdate = true;
+    }
+    var pa = bodyGeo.attributes.position;
+    pa.array.set(pos);
+    pa.needsUpdate = true;
+    bodyGeo.computeVertexNormals();
+    /* 装饰与影子跟随整体挤压 */
+    var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
+    for (i = 0; i < vertCount; i++) {
+      i3 = i * 3;
+      if (pos[i3] < minX) minX = pos[i3]; if (pos[i3] > maxX) maxX = pos[i3];
+      if (pos[i3 + 1] < minY) minY = pos[i3 + 1]; if (pos[i3 + 1] > maxY) maxY = pos[i3 + 1];
+      if (pos[i3 + 2] < minZ) minZ = pos[i3 + 2]; if (pos[i3 + 2] > maxZ) maxZ = pos[i3 + 2];
+    }
+    function ratio(v, base) { return Math.max(.72, Math.min(1.3, v / base)); }
+    var sxr = ratio(maxX - minX, (curToy.sx || 1) * 2),
+        syr = ratio(maxY - minY, (curToy.sy || 1) * 1.85),
+        szr = ratio(maxZ - minZ, (curToy.sz || (curToy.pouch ? .4 : 1)) * 2);
+    if (decoGroup) decoGroup.scale.set(sxr, syr, szr);
+    shadowMesh.scale.set(sxr * (curToy.sx || 1), szr * (curToy.sz || 1), 1);
+    shadowMesh.material.opacity = .13 + .07 * syr;
+  }
+
+  /* ---------- 蜡壳损伤与碎片飞落 ---------- */
+  function damageShell(dt) {
+    if (!shell) return;
+    var fingers = activeFingers();
+    if (!fingers.length) return;
+    var now = performance.now();
+    var anyCrack = false;
+    fingers.forEach(function (f) {
+      if (f.depth < .14) return;
+      shell.shards.forEach(function (sh) {
+        if (sh.stage === 2) return;
+        var dx = sh.cen[0] - f.point[0], dy = sh.cen[1] - f.point[1], dz = sh.cen[2] - f.point[2];
+        var d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        var reach = f.radius * 1.3;
+        if (d > reach) return;
+        var fall = 1 - d / reach;
+        sh.dmg += dt * f.depth * 3.1 * fall * fall * (f.radius > 1 ? .8 : 1);
+        if (sh.dmg >= sh.hp) {
+          sh.stage = 2;
+          shell.broken++;
+          var cl = Math.hypot(sh.cen[0], sh.cen[1], sh.cen[2]) || 1;
+          sh.vel = [
+            sh.cen[0] / cl * (0.7 + Math.random() * .8) + f.dir[0] * .5,
+            1.1 + Math.random() * 1.1,
+            sh.cen[2] / cl * (0.7 + Math.random() * .8) + f.dir[2] * .5
+          ];
+          sh.cur = sh.cen.slice();
+          sh.angVel = 4 + Math.random() * 6;
+          if (bridge.playCrunch) bridge.playCrunch(shell.broken % 5 === 0);
+          vibrate(18);
+          bump(0, .55);
+          updateDesc();
+          if (shell.broken >= shell.shards.length && !shell.celebrated) {
+            shell.celebrated = true;
+            bump(1, 6);
+            if (bridge.toast) bridge.toast("蜡壳全碎，软芯露出来啦");
+            vibrate([40, 60, 40, 90]);
+          }
+        } else if (sh.stage === 0 && sh.dmg >= sh.hp * .42) {
+          sh.stage = 1;
+          anyCrack = true;
+          sh.faces.forEach(function (fc) {
+            for (var k = 0; k < 3; k++) {
+              var vi = (fc * 3 + k) * 3;
+              shell.colors[vi] *= .74;
+              shell.colors[vi + 1] *= .74;
+              shell.colors[vi + 2] *= .74;
+            }
+          });
+          shell.geo.attributes.color.needsUpdate = true;
+        }
+      });
+    });
+    if (anyCrack && now - lastCrackleAt > 90) {
+      lastCrackleAt = now;
+      if (bridge.playCrackle) bridge.playCrackle(.85);
+      vibrate(8);
+    }
+  }
+  function updateShell(dt) {
+    if (!shell) return;
+    var sPos = shell.pos, sRest = shell.rest;
+    shell.shards.forEach(function (sh) {
+      if (sh.stage < 2) {
+        var lift = sh.stage === 1 ? 1.9 : 1;
+        sh.faces.forEach(function (fc) {
+          for (var k = 0; k < 3; k++) {
+            var vi = fc * 3 + k, b = shell.bind[vi] * 3;
+            sPos[vi * 3] = pos[b] + shell.offset[vi * 3] * lift;
+            sPos[vi * 3 + 1] = pos[b + 1] + shell.offset[vi * 3 + 1] * lift;
+            sPos[vi * 3 + 2] = pos[b + 2] + shell.offset[vi * 3 + 2] * lift;
+          }
+        });
+      } else {
+        if (!sh.settled) {
+          sh.vel[1] -= 5.6 * dt;
+          sh.cur[0] += sh.vel[0] * dt;
+          sh.cur[1] += sh.vel[1] * dt;
+          sh.cur[2] += sh.vel[2] * dt;
+          sh.angle += sh.angVel * dt;
+          if (sh.cur[1] < floorY + .05) {
+            sh.cur[1] = floorY + .05;
+            if (Math.abs(sh.vel[1]) > .9) {
+              sh.vel[1] *= -.34; sh.vel[0] *= .6; sh.vel[2] *= .6; sh.angVel *= .5;
+              var now = performance.now();
+              if (now - lastCrackleAt > 120) {
+                lastCrackleAt = now;
+                if (bridge.playCrackle) bridge.playCrackle(.3);
+              }
+            } else {
+              sh.settled = true;
+              sh.vel = [0, 0, 0]; sh.angVel = 0;
+            }
+          }
+          if (Math.abs(sh.cur[0]) > 2.4) sh.vel[0] *= -.5;
+          if (Math.abs(sh.cur[2]) > 2.4) sh.vel[2] *= -.5;
+        }
+        var cosA = Math.cos(sh.angle), sinA = Math.sin(sh.angle);
+        var ax = sh.axis[0], ay = sh.axis[1], az = sh.axis[2];
+        sh.faces.forEach(function (fc) {
+          for (var k = 0; k < 3; k++) {
+            var vi = fc * 3 + k;
+            var vx = sRest[vi * 3] - sh.cen[0],
+                vy = sRest[vi * 3 + 1] - sh.cen[1],
+                vz = sRest[vi * 3 + 2] - sh.cen[2];
+            var dot = ax * vx + ay * vy + az * vz;
+            var rx = vx * cosA + (ay * vz - az * vy) * sinA + ax * dot * (1 - cosA);
+            var ry = vy * cosA + (az * vx - ax * vz) * sinA + ay * dot * (1 - cosA);
+            var rz = vz * cosA + (ax * vy - ay * vx) * sinA + az * dot * (1 - cosA);
+            sPos[vi * 3] = sh.cur[0] + rx;
+            sPos[vi * 3 + 1] = sh.cur[1] + ry;
+            sPos[vi * 3 + 2] = sh.cur[2] + rz;
+          }
+        });
+      }
+    });
+    shell.geo.attributes.position.needsUpdate = true;
+    shell.geo.computeVertexNormals();
+  }
+
+  /* ---------- 附属系统：珠子 / 气泡+蜡皮 / 肥皂球 / 史莱姆 / 爆浆 ---------- */
+  var dummy = null;
+  function buildExtras(t) {
+    var THREE = window.THREE;
+    dummy = new THREE.Object3D();
+    extras = { type: t.kind };
+    var i;
+    if (t.kind === "beads") {
+      var N = 170;
+      var geo = t.brick
+        ? new THREE.BoxGeometry(t.beadR * 1.7, t.beadR * 1.1, t.beadR * 1.7)
+        : new THREE.SphereGeometry(t.beadR, 14, 11);
+      var mesh = new THREE.InstancedMesh(geo, new THREE.MeshPhysicalMaterial({
+        color: t.beadColor, roughness: .32, clearcoat: .6,
+        transparent: (t.beadOp || 1) < 1, opacity: t.beadOp || 1
+      }), N);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      var base = [], quats = [];
+      for (i = 0; i < N; i++) {
+        var d, len;
+        do {
+          d = [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1];
+          len = Math.hypot(d[0], d[1], d[2]);
+        } while (len > 1 || len < .01);
+        var rr = Math.pow(Math.random(), .38) * .8;
+        base.push([
+          d[0] / len * rr * (t.sx || 1),
+          d[1] / len * rr * (t.sy || 1) * .92,
+          d[2] / len * rr * (t.sz || 1)
+        ]);
+        quats.push(new THREE.Quaternion().setFromEuler(new THREE.Euler(
+          Math.random() * 3, Math.random() * 3, Math.random() * 3)));
+      }
+      toyGroup.add(mesh);
+      extras.beads = { mesh: mesh, base: base, quats: quats };
+    }
+    if (t.kind === "fizz") {
+      var BN = 240;
+      var bPos = new Float32Array(BN * 3), bSpeed = new Float32Array(BN);
+      for (i = 0; i < BN; i++) {
+        bPos[i * 3] = (Math.random() * 2 - 1) * .92;
+        bPos[i * 3 + 1] = -0.85 + Math.random() * 1.6;
+        bPos[i * 3 + 2] = (Math.random() * 2 - 1) * .26;
+        bSpeed[i] = .25 + Math.random() * .55;
+      }
+      var bGeo = new THREE.BufferGeometry();
+      bGeo.setAttribute("position", new THREE.BufferAttribute(bPos, 3).setUsage(THREE.DynamicDrawUsage));
+      var bubbles = new THREE.Points(bGeo, new THREE.PointsMaterial({
+        color: 0xffffff, size: .06, transparent: true, opacity: .85,
+        depthWrite: false, sizeAttenuation: true
+      }));
+      toyGroup.add(bubbles);
+      var FN = 56;
+      var flakes = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(.17, .022, .13),
+        new THREE.MeshStandardMaterial({ color: t.flake, roughness: .4 }),
+        FN
+      );
+      flakes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      var fBase = [], fQuat = [], fCrushed = new Float32Array(FN);
+      for (i = 0; i < FN; i++) {
+        fBase.push([(Math.random() * 2 - 1) * .85, -0.8 + Math.random() * 1.5,
+                    (Math.random() * 2 - 1) * .2]);
+        fQuat.push(new THREE.Quaternion().setFromEuler(new THREE.Euler(
+          Math.random() * 3, Math.random() * 3, Math.random() * 3)));
+      }
+      toyGroup.add(flakes);
+      extras.fizz = { bubbles: bubbles, bPos: bPos, bSpeed: bSpeed,
+                      flakes: flakes, fBase: fBase, fQuat: fQuat, fCrushed: fCrushed };
+    }
+    if (t.kind === "soap") {
+      var SN = 115;
+      var soapMesh = new THREE.InstancedMesh(
+        new THREE.SphereGeometry(.145, 14, 11),
+        new THREE.MeshPhysicalMaterial({ roughness: .35, clearcoat: .7 }),
+        SN
+      );
+      soapMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      var pastel = [0xffc2d4, 0xa8d8f0, 0xb8f4dc, 0xfff3b0, 0xe3c8ff, 0xffd9b3];
+      var sBase = [], sSquash = new Float32Array(SN), sPopped = new Uint8Array(SN);
+      var col = new THREE.Color();
+      for (i = 0; i < SN; i++) {
+        var a = Math.random() * Math.PI * 2;
+        var rad = Math.sqrt(Math.random()) * .95;
+        var x = Math.cos(a) * rad * 1.08, z = Math.sin(a) * rad * .92;
+        var mound = Math.max(0, 1 - rad * rad);
+        var y = -0.72 + mound * .95 * Math.pow(Math.random(), .6) + Math.random() * .12;
+        sBase.push([x, y, z]);
+        soapMesh.setColorAt(i, col.set(pastel[i % pastel.length]));
+      }
+      if (soapMesh.instanceColor) soapMesh.instanceColor.needsUpdate = true;
+      toyGroup.add(soapMesh);
+      extras.soap = { mesh: soapMesh, base: sBase, squash: sSquash, popped: sPopped };
+    }
+    if (t.kind === "slime") {
+      var LN = 230;
+      var slimeMesh = new THREE.InstancedMesh(
+        new THREE.SphereGeometry(.175, 14, 11),
+        new THREE.MeshPhysicalMaterial({
+          color: 0x4fe0ae, roughness: .14, clearcoat: 1, clearcoatRoughness: .15,
+          transparent: true, opacity: .84, depthWrite: false
+        }),
+        LN
+      );
+      slimeMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      var lp = new Float32Array(LN * 3), lv = new Float32Array(LN * 3);
+      for (i = 0; i < LN; i++) {
+        var d2, len2;
+        do {
+          d2 = [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1];
+          len2 = Math.hypot(d2[0], d2[1], d2[2]);
+        } while (len2 > 1 || len2 < .01);
+        var rr2 = Math.pow(Math.random(), .5) * .72;
+        lp[i * 3] = d2[0] / len2 * rr2;
+        lp[i * 3 + 1] = -0.15 + d2[1] / len2 * rr2 * .8;
+        lp[i * 3 + 2] = d2[2] / len2 * rr2;
+      }
+      toyGroup.add(slimeMesh);
+      extras.slime = { mesh: slimeMesh, p: lp, v: lv, n: LN };
+      shadowMesh.scale.set(1.15, 1.15, 1);
+    }
+    if (t.kind === "yolk") {
+      var JN = 260;
+      var juiceMesh = new THREE.InstancedMesh(
+        new THREE.SphereGeometry(.068, 10, 8),
+        new THREE.MeshPhysicalMaterial({
+          color: t.juice, roughness: .18, clearcoat: .9
+        }),
+        JN
+      );
+      juiceMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      toyGroup.add(juiceMesh);
+      extras.juice = {
+        mesh: juiceMesh, n: JN, next: 0, spawnAcc: 0,
+        p: new Float32Array(JN * 3), v: new Float32Array(JN * 3),
+        life: new Float32Array(JN)
+      };
+    }
+  }
+
+  function updateExtras(dt) {
+    if (!extras) return;
+    var fingers = activeFingers();
+    var maxDepth = 0;
+    fingers.forEach(function (f) { if (f.depth > maxDepth) maxDepth = f.depth; });
+    var i, j;
+    if (extras.beads) {
+      var B = extras.beads;
+      var sq = decoGroup ? decoGroup.scale : { x: 1, y: 1, z: 1 };
+      for (i = 0; i < B.base.length; i++) {
+        var bx = B.base[i][0] * sq.x, by = B.base[i][1] * sq.y, bz = B.base[i][2] * sq.z;
+        fingers.forEach(function (f) {
+          var dx = bx - f.point[0], dy = by - f.point[1], dz = bz - f.point[2];
+          var d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if (d < f.radius * 1.2) {
+            var w = (1 - d / (f.radius * 1.2));
+            bx += f.dir[0] * f.depth * .55 * w * w;
+            by += f.dir[1] * f.depth * .55 * w * w;
+            bz += f.dir[2] * f.depth * .55 * w * w;
+          }
+        });
+        dummy.position.set(bx, by, bz);
+        dummy.quaternion.copy(B.quats[i]);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        B.mesh.setMatrixAt(i, dummy.matrix);
+      }
+      B.mesh.instanceMatrix.needsUpdate = true;
+    }
+    if (extras.fizz) {
+      var F = extras.fizz;
+      var boost = 1 + maxDepth * 7;
+      for (i = 0; i < F.bSpeed.length; i++) {
+        F.bPos[i * 3 + 1] += F.bSpeed[i] * boost * dt;
+        F.bPos[i * 3] += Math.sin(performance.now() / 300 + i) * .0009;
+        if (F.bPos[i * 3 + 1] > .82) {
+          F.bPos[i * 3 + 1] = -.85;
+          F.bPos[i * 3] = (Math.random() * 2 - 1) * .92;
+        }
+      }
+      F.bubbles.geometry.attributes.position.needsUpdate = true;
+      F.bubbles.material.size = .055 + maxDepth * .05;
+      var now = performance.now();
+      for (i = 0; i < F.fBase.length; i++) {
+        if (!F.fCrushed[i] && fingers.length) {
+          for (j = 0; j < fingers.length; j++) {
+            var f = fingers[j];
+            if (f.depth < .2) continue;
+            var dx2 = F.fBase[i][0] - f.point[0], dy2 = F.fBase[i][1] - f.point[1],
+                dz2 = F.fBase[i][2] - f.point[2];
+            if (Math.sqrt(dx2 * dx2 + dy2 * dy2 + dz2 * dz2) < f.radius * .95) {
+              F.fCrushed[i] = 1;
+              if (now - lastCrackleAt > 80) {
+                lastCrackleAt = now;
+                if (bridge.playCrackle) bridge.playCrackle(.9);
+                vibrate(9);
+              }
+              bump(0, .3);
+              break;
+            }
+          }
+        }
+        dummy.position.set(F.fBase[i][0], F.fBase[i][1], F.fBase[i][2]);
+        dummy.quaternion.copy(F.fQuat[i]);
+        var cs = F.fCrushed[i] ? .32 : 1;
+        dummy.scale.set(cs, 1, cs);
+        dummy.updateMatrix();
+        F.flakes.setMatrixAt(i, dummy.matrix);
+      }
+      F.flakes.instanceMatrix.needsUpdate = true;
+    }
+    if (extras.soap) {
+      var S = extras.soap;
+      for (i = 0; i < S.base.length; i++) {
+        fingers.forEach(function (f) {
+          if (f.depth < .16) return;
+          var dx = S.base[i][0] - f.point[0], dy = S.base[i][1] - f.point[1],
+              dz = S.base[i][2] - f.point[2];
+          var d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          if (d < f.radius * 1.05) {
+            S.squash[i] = Math.min(1, S.squash[i] + dt * 2.4 * (1 - d / (f.radius * 1.05)));
+          }
+        });
+        if (S.squash[i] > .55 && !S.popped[i]) {
+          S.popped[i] = 1;
+          tone(600 + Math.random() * 500, 1300, .12, "sine", .08);
+          if (bridge.playCrackle) bridge.playCrackle(.5);
+          vibrate(10);
+          bump(0, .45);
+        }
+        var sq2 = S.squash[i];
+        dummy.position.set(S.base[i][0], S.base[i][1] - sq2 * .07, S.base[i][2]);
+        dummy.quaternion.identity();
+        dummy.scale.set(1 + sq2 * .34, 1 - sq2 * .58, 1 + sq2 * .34);
+        dummy.updateMatrix();
+        S.mesh.setMatrixAt(i, dummy.matrix);
+      }
+      S.mesh.instanceMatrix.needsUpdate = true;
+    }
+    if (extras.slime) {
+      var L = extras.slime;
+      if (fingers.length) {
+        pointers.forEach(function (p) {
+          if (p.type === "finger") p.maxDeform = Math.max(p.maxDeform, .5);
+        });
+      }
+      var sub = 2, sdt = dt / sub;
+      for (var s = 0; s < sub; s++) {
+        for (i = 0; i < L.n; i++) {
+          var i3 = i * 3;
+          L.v[i3 + 1] -= 3.4 * sdt;
+          for (j = i + 1; j < L.n; j++) {
+            var j3 = j * 3;
+            var dx3 = L.p[j3] - L.p[i3], dy3 = L.p[j3 + 1] - L.p[i3 + 1],
+                dz3 = L.p[j3 + 2] - L.p[i3 + 2];
+            var dSq = dx3 * dx3 + dy3 * dy3 + dz3 * dz3;
+            if (dSq > .16 || dSq < 1e-6) continue;
+            var d3 = Math.sqrt(dSq);
+            var force = d3 < .25 ? -(0.25 - d3) * 26 : (d3 - .25) * 3.2;
+            var fx = dx3 / d3 * force * sdt, fy = dy3 / d3 * force * sdt,
+                fz = dz3 / d3 * force * sdt;
+            L.v[i3] += fx; L.v[i3 + 1] += fy; L.v[i3 + 2] += fz;
+            L.v[j3] -= fx; L.v[j3 + 1] -= fy; L.v[j3 + 2] -= fz;
+          }
+          fingers.forEach(function (f) {
+            var dx4 = L.p[i3] - f.point[0], dy4 = L.p[i3 + 1] - f.point[1],
+                dz4 = L.p[i3 + 2] - f.point[2];
+            var d4 = Math.sqrt(dx4 * dx4 + dy4 * dy4 + dz4 * dz4);
+            if (d4 < .62 && d4 > .001) {
+              var push = (0.62 - d4) * 14 * f.depth * sdt;
+              L.v[i3] += dx4 / d4 * push + f.dir[0] * push * .8;
+              L.v[i3 + 1] += dy4 / d4 * push + f.dir[1] * push * .8;
+              L.v[i3 + 2] += dz4 / d4 * push + f.dir[2] * push * .8;
+            }
+          });
+        }
+        for (i = 0; i < L.n; i++) {
+          i3 = i * 3;
+          L.v[i3] *= .94; L.v[i3 + 1] *= .94; L.v[i3 + 2] *= .94;
+          L.p[i3] += L.v[i3] * sdt;
+          L.p[i3 + 1] += L.v[i3 + 1] * sdt;
+          L.p[i3 + 2] += L.v[i3 + 2] * sdt;
+          if (L.p[i3 + 1] < floorY + .15) {
+            L.p[i3 + 1] = floorY + .15;
+            if (L.v[i3 + 1] < 0) L.v[i3 + 1] *= -.1;
+            L.v[i3] *= .82; L.v[i3 + 2] *= .82;
+          }
+          var rad = Math.hypot(L.p[i3], L.p[i3 + 2]);
+          if (rad > 2.1) {
+            L.p[i3] *= 2.1 / rad; L.p[i3 + 2] *= 2.1 / rad;
+          }
+        }
+      }
+      for (i = 0; i < L.n; i++) {
+        dummy.position.set(L.p[i * 3], L.p[i * 3 + 1], L.p[i * 3 + 2]);
+        dummy.quaternion.identity();
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        L.mesh.setMatrixAt(i, dummy.matrix);
+      }
+      L.mesh.instanceMatrix.needsUpdate = true;
+    }
+    if (extras.juice) {
+      var J = extras.juice;
+      if (shell && shell.broken >= 4 && maxDepth > .22) {
+        J.spawnAcc += dt * 46 * maxDepth;
+        var brokenShards = shell.shards.filter(function (sh) { return sh.stage === 2; });
+        while (J.spawnAcc >= 1 && brokenShards.length) {
+          J.spawnAcc -= 1;
+          var src = brokenShards[Math.floor(Math.random() * brokenShards.length)];
+          var idx = J.next; J.next = (J.next + 1) % J.n;
+          J.p[idx * 3] = src.cen[0] * .92 + (Math.random() - .5) * .14;
+          J.p[idx * 3 + 1] = src.cen[1] * .92 + (Math.random() - .5) * .14;
+          J.p[idx * 3 + 2] = src.cen[2] * .92 + (Math.random() - .5) * .14;
+          var cl = Math.hypot(src.cen[0], src.cen[1], src.cen[2]) || 1;
+          J.v[idx * 3] = src.cen[0] / cl * .55 + (Math.random() - .5) * .4;
+          J.v[idx * 3 + 1] = src.cen[1] / cl * .3 - .2;
+          J.v[idx * 3 + 2] = src.cen[2] / cl * .55 + (Math.random() - .5) * .4;
+          J.life[idx] = 13;
+          stainBody(J.p[idx * 3], J.p[idx * 3 + 1], J.p[idx * 3 + 2]);
+        }
+      }
+      for (i = 0; i < J.n; i++) {
+        var i3b = i * 3;
+        if (J.life[i] > 0) {
+          J.life[i] -= dt;
+          J.v[i3b + 1] -= 4.6 * dt;
+          J.p[i3b] += J.v[i3b] * dt;
+          J.p[i3b + 1] += J.v[i3b + 1] * dt;
+          J.p[i3b + 2] += J.v[i3b + 2] * dt;
+          if (J.p[i3b + 1] < floorY + .05) {
+            J.p[i3b + 1] = floorY + .05;
+            J.v[i3b + 1] = 0;
+            J.v[i3b] *= .86; J.v[i3b + 2] *= .86;
+          }
+        }
+        var sc = J.life[i] > 0 ? Math.min(1, J.life[i]) : 0;
+        var flat = J.p[i3b + 1] <= floorY + .06 ? .45 : 1;
+        dummy.position.set(J.p[i3b], J.p[i3b + 1], J.p[i3b + 2]);
+        dummy.quaternion.identity();
+        dummy.scale.set(sc * (flat < 1 ? 1.7 : 1), sc * flat, sc * (flat < 1 ? 1.7 : 1));
+        dummy.updateMatrix();
+        J.mesh.setMatrixAt(i, dummy.matrix);
+      }
+      J.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+  var lastStainAt = 0;
+  function stainBody(x, y, z) {
+    var now = performance.now();
+    if (now - lastStainAt < 140 || !bodyGeo) return;
+    lastStainAt = now;
+    var THREE = window.THREE;
+    var juiceCol = new THREE.Color(curToy.juice);
+    var colAttr = bodyGeo.attributes.color;
+    for (var i = 0; i < vertCount; i++) {
+      var i3 = i * 3;
+      var dx = pos[i3] - x, dy = pos[i3 + 1] - y, dz = pos[i3 + 2] - z;
+      var d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d < .42) {
+        var w = .3 * (1 - d / .42);
+        colAttr.array[i3] += (juiceCol.r - colAttr.array[i3]) * w;
+        colAttr.array[i3 + 1] += (juiceCol.g - colAttr.array[i3 + 1]) * w;
+        colAttr.array[i3 + 2] += (juiceCol.b - colAttr.array[i3 + 2]) * w;
+      }
+    }
+    colAttr.needsUpdate = true;
+  }
+
+  /* ---------- 主循环 ---------- */
+  function pressTickSounds(now) {
+    var fingers = activeFingers();
+    if (!fingers.length || now - lastTickAt < 170) return;
+    lastTickAt = now;
+    var depth = 0, speed = 0;
+    fingers.forEach(function (f) {
+      depth = Math.max(depth, f.depth);
+      speed = Math.max(speed, f.speed);
+    });
+    if (curToy.sound === "fizz" && depth > .15) fizzTick(depth * 1.6);
+    else if (curToy.sound === "beads" && (speed > .01 || depth > .3)) rattle(depth + speed * 4);
+    else if (curToy.kind === "slime" && depth > .2 && Math.random() < .6) squelch(false);
+    else if (curToy.sound === "gel" && speed > .02) {
+      tone(180 + Math.random() * 80, 110, .18, "sine", .07);
+    }
+  }
+  function loop(now) {
+    rafId = requestAnimationFrame(loop);
+    if (!active || threeState !== "ready") return;
+    var dt = Math.min(.033, (now - lastT) / 1000 || .016);
+    lastT = now;
+    resize();
+    camDist += (camDistT - camDist) * Math.min(1, dt * 8);
+    camera.position.set(
+      camDist * Math.sin(camPhi) * Math.sin(camTheta),
+      camDist * Math.cos(camPhi),
+      camDist * Math.sin(camPhi) * Math.cos(camTheta)
+    );
+    camera.lookAt(0, -.06, 0);
+    stepBody(dt);
+    damageShell(dt);
+    updateShell(dt);
+    updateExtras(dt);
+    pressTickSounds(now);
+    renderer.render(scene, camera);
+  }
+  function startLoop() {
+    if (rafId) return;
+    lastT = performance.now();
+    rafId = requestAnimationFrame(loop);
+  }
+  function stopLoop() {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+})();
+</script>
   </body>
 </html>
-
-<!-- v3 crispy -->
