@@ -257,6 +257,29 @@ function gotoView(name){ document.querySelector('nav button[data-view="'+name+'"
 /* ---------- 扫码 ---------- */
 let stream=null, scanning=false, decodeTimer=null, torchOn=false, round=0;
 const video=$("video"), canvas=$("workCanvas");
+/* 误读防护：格式校验 + 同一编码双次确认（ZXing/Quagga互相印证也计数） */
+function validCode(code){
+  code=String(code||"").trim();
+  if(code.length<6) return false;
+  if(!/^[A-Za-z0-9][A-Za-z0-9\-_/]*$/.test(code)) return false;
+  if(/^\d+$/.test(code)&&code.length<10) return false; // 纯数字短码多为误读
+  return true;
+}
+let candidate=null; // {code,count,at,format}
+function confirmHit(code,format){
+  code=String(code||"").trim();
+  if(!validCode(code)) return false;
+  const now=Date.now();
+  if(candidate&&candidate.code===code&&now-candidate.at<=4000){
+    candidate.count++; candidate.at=now;
+  }else{
+    candidate={code:code,count:1,at:now,format:format||""};
+  }
+  if(candidate.count>=2){ candidate=null; onScanned(code,format); return true; }
+  const hint=$("scanHint");
+  if(hint&&scanning) hint.textContent="已识别一次，保持稳定，正在二次确认…";
+  return false;
+}
 function makeReader(){
   const hints=new Map();
   const F=ZXing.BarcodeFormat;
@@ -281,7 +304,8 @@ function decodeCanvas(cnv){
     const src=new ZXing.RGBLuminanceSource(gray,w,h);
     const bmp=new ZXing.BinaryBitmap(alt?new ZXing.GlobalHistogramBinarizer(src):new ZXing.HybridBinarizer(src));
     const res=reader.decode(bmp);
-    return {code:res.getText(), format:String(res.getBarcodeFormat())};
+    const txt=res.getText();
+    return validCode(txt)?{code:String(txt).trim(), format:String(res.getBarcodeFormat())}:null;
   }catch(e){ return null; }
 }
 function grabVariant(mode){
@@ -329,11 +353,12 @@ function quaggaDecode(cnv,cb){
       decoder:{readers:["code_128_reader","code_39_reader","ean_reader","ean_8_reader","upc_reader","upc_e_reader","codabar_reader","i2of5_reader"], multiple:false}
     },function(res){
       const cr=res&&res.codeResult;
-      if(cr&&cr.code&&/^[A-Za-z0-9][A-Za-z0-9\-._/]*$/.test(cr.code)&&cr.code.length>=4){
-        // 误读过滤：已解码符号平均误差过大丢弃
+      if(cr&&cr.code&&validCode(cr.code)){
+        // 误读过滤（收紧）：平均误差>=0.2或任一符号误差>0.4丢弃；无误差数据不采信
         const dc=(cr.decodedCodes||[]).filter(d=>typeof d.error==="number");
-        const avg=dc.length?dc.reduce((a,d)=>a+d.error,0)/dc.length:0;
-        if(avg<0.35){ cb({code:cr.code,format:String(cr.format||"CODE_128").toUpperCase()}); return; }
+        const avg=dc.length?dc.reduce((a,d)=>a+d.error,0)/dc.length:1;
+        const maxErr=dc.length?Math.max.apply(null,dc.map(d=>d.error)):1;
+        if(dc.length&&avg<0.2&&maxErr<=0.4){ cb({code:String(cr.code).trim(),format:String(cr.format||"CODE_128").toUpperCase()}); return; }
       }
       cb(null);
     });
@@ -349,7 +374,7 @@ function scanLoop(){
     quaggaDecode(cnv,function(hit){
       quaggaBusy=false;
       if(!scanning||gen!==scanGen) return;
-      if(hit&&hit.code){ onScanned(hit.code,hit.format); return; }
+      if(hit&&hit.code&&confirmHit(hit.code,hit.format)) return;
       decodeTimer=setTimeout(scanLoop,160);
     });
     return;
@@ -357,7 +382,7 @@ function scanLoop(){
   const mode=MODES[step%MODES.length];
   const cnv=grabVariant(mode);
   const hit=cnv&&decodeCanvas(cnv);
-  if(hit&&hit.code){ onScanned(hit.code,hit.format); return; }
+  if(hit&&hit.code&&confirmHit(hit.code,hit.format)) return;
   decodeTimer=setTimeout(scanLoop,160);
 }
 async function startScan(){
@@ -381,7 +406,7 @@ async function startScan(){
   }
   video.srcObject=stream;
   try{ await video.play(); }catch(e){}
-  scanning=true; round=0;
+  scanning=true; round=0; candidate=null;
   $("scanPlaceholder").style.display="none";
   $("scanBtn").textContent="停止扫码"; $("scanBtn").className="btn danger";
   $("scanHint").textContent="靠近些，让条码占满橙色框宽，横平保持稳定";
@@ -441,7 +466,7 @@ $("zoomRange").addEventListener("change",e=>applyZoom(Number(e.target.value),tru
 $("zoomIn").onclick=()=>applyZoom(Number($("zoomRange").value)+0.5,true);
 $("zoomOut").onclick=()=>applyZoom(Number($("zoomRange").value)-0.5,true);
 function stopScan(){
-  scanning=false; scanGen++; quaggaBusy=false; clearTimeout(decodeTimer);
+  scanning=false; scanGen++; candidate=null; quaggaBusy=false; clearTimeout(decodeTimer);
   zoomTrack=null; clearTimeout(zoomTimer); zoomPending=null; $("zoomBar").style.display="none";
   if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
   video.srcObject=null; torchOn=false; $("torchBtn").style.display="none";
@@ -484,7 +509,10 @@ $("photoInput").onchange=e=>{
   const img=new Image();
   img.onload=()=>{
     URL.revokeObjectURL(img.src);
+    // 拍照同样双次确认：多角度ZXing命中两次同码才算；只中一次再用Quagga印证
     const variants=[0,18,-18,30,-30,90];
+    const hits={};
+    let firstHit=null;
     for(const angle of variants){
       const scale=Math.min(1,2000/img.naturalWidth);
       const w=img.naturalWidth*scale,h=img.naturalHeight*scale,rad=angle*Math.PI/180;
@@ -494,15 +522,27 @@ $("photoInput").onchange=e=>{
       ctx.translate(canvas.width/2,canvas.height/2); ctx.rotate(rad);
       ctx.drawImage(img,-w/2,-h/2,w,h);
       const hit=decodeCanvas(canvas);
-      if(hit&&hit.code){ onScanned(hit.code,hit.format); return; }
+      if(hit&&hit.code&&validCode(hit.code)){
+        if(!firstHit) firstHit=hit;
+        hits[hit.code]=(hits[hit.code]||0)+1;
+        if(hits[hit.code]>=2){ onScanned(hit.code,hit.format); return; }
+      }
     }
-    // ZXing没解出再用Quagga试一维码
     const scale2=Math.min(1,2000/img.naturalWidth);
     canvas.width=Math.round(img.naturalWidth*scale2); canvas.height=Math.round(img.naturalHeight*scale2);
     canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
     quaggaDecode(canvas,function(hit){
-      if(hit&&hit.code){ onScanned(hit.code,hit.format); return; }
-      toast("照片里没识别到码，靠近一点正对条码再拍，或手动输入");
+      if(hit&&hit.code&&validCode(hit.code)){
+        if(firstHit&&firstHit.code===hit.code){ onScanned(hit.code,hit.format); return; }
+        // Quagga单独命中：换halfSample再解一次，同码才确认
+        round+=2;
+        quaggaDecode(canvas,function(hit2){
+          if(hit2&&hit2.code===hit.code){ onScanned(hit.code,hit.format); return; }
+          toast("只识别到一次，未能确认，靠近一点正对条码重拍，或手动输入");
+        });
+        return;
+      }
+      toast(firstHit?"只识别到一次，未能确认，靠近一点正对条码重拍，或手动输入":"照片里没识别到码，靠近一点正对条码再拍，或手动输入");
     });
   };
   img.onerror=()=>toast("照片打不开");
