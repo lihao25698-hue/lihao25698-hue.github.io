@@ -19,7 +19,11 @@ main{padding:12px 16px}
 .scanbox .frame{position:absolute;left:6%;right:6%;top:38%;height:24%;border:3px solid #ff7a1a;border-radius:12px;pointer-events:none}
 .scanbox .hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 4px #000;padding:0 14px}
 .scanbox .placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#9fb0bc;gap:8px;font-size:15px;padding:20px;text-align:center}
-#torchBtn{position:absolute;top:10px;right:10px;display:none;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:20px;padding:8px 14px;font-size:14px}
+#torchBtn{position:absolute;top:10px;right:10px;display:none;background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:20px;padding:8px 14px;font-size:14px;z-index:3}
+#zoomBar{position:absolute;left:12px;right:12px;bottom:38px;display:none;align-items:center;gap:10px;background:rgba(0,0,0,.55);border-radius:24px;padding:6px 10px;z-index:3}
+#zoomBar button{width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px;line-height:1;flex:none}
+#zoomBar input{flex:1;accent-color:#ff7a1a;height:28px}
+#zoomVal{color:#fff;font-size:13px;min-width:42px;text-align:center}
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:700;margin-top:12px;cursor:pointer}
 .btn.primary{background:#ff7a1a;color:#161006}
 .btn.danger{background:#2a1518;color:#ff6b6b;border:1px solid #ff6b6b}
@@ -80,9 +84,10 @@ table.preview th{background:#232d38;position:sticky;top:0}
 <section class="view on" id="view-scan">
   <div class="scanbox">
     <video id="video" playsinline muted></video>
-    <div class="placeholder" id="scanPlaceholder"><div style="font-size:44px">▦</div><div>对准负载上的二维码或条形码扫码</div><div class="small">条码请横平放进橙色长条框</div></div>
+    <div class="placeholder" id="scanPlaceholder"><div style="font-size:44px">▦</div><div>对准负载上的二维码或条形码扫码</div><div class="small">条码横平放进橙色框，靠近些让条码占满框宽</div></div>
     <div class="frame"></div>
     <button id="torchBtn">⚡ 手电筒</button>
+    <div id="zoomBar"><button id="zoomOut" aria-label="缩小">−</button><input type="range" id="zoomRange" step="0.1"><button id="zoomIn" aria-label="放大">+</button><span id="zoomVal">1.0×</span></div>
     <div class="hint" id="scanHint"></div>
   </div>
   <button class="btn primary" id="scanBtn">开始扫码</button>
@@ -250,34 +255,45 @@ function makeReader(){
   const hints=new Map();
   const F=ZXing.BarcodeFormat;
   hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,
-    [F.QR_CODE,F.CODE_128,F.CODE_39,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.ITF,F.CODABAR,F.DATA_MATRIX,F.PDF_417,F.AZTEC]);
+    [F.CODE_128,F.CODE_39,F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.QR_CODE,F.ITF,F.CODABAR,F.DATA_MATRIX,F.PDF_417,F.AZTEC]);
   hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
   const r=new ZXing.MultiFormatReader(); r.setHints(hints); return r;
 }
 let reader=null;
+let decodeRound=0;
 function decodeCanvas(cnv){
   const w=cnv.width,h=cnv.height; if(!w||!h) return null;
   const ctx=cnv.getContext("2d",{willReadFrequently:true});
   const img=ctx.getImageData(0,0,w,h), d=img.data, gray=new Uint8ClampedArray(w*h);
   for(let i=0,j=0;i<d.length;i+=4,j++) gray[j]=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;
+  // 对比拉伸：糊/反光标签先把灰度范围撑满再解码
+  let lo=255,hi=0;
+  for(let j=0;j<gray.length;j+=7){ if(gray[j]<lo)lo=gray[j]; if(gray[j]>hi)hi=gray[j]; }
+  if(hi-lo>30&&hi-lo<220){ const k=255/(hi-lo); for(let j=0;j<gray.length;j++) gray[j]=Math.max(0,Math.min(255,(gray[j]-lo)*k)); }
+  const alt=(decodeRound++%4===3); // 每4次换一种二值化，应对反光/低对比
   try{
     const src=new ZXing.RGBLuminanceSource(gray,w,h);
-    const bmp=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src));
+    const bmp=new ZXing.BinaryBitmap(alt?new ZXing.GlobalHistogramBinarizer(src):new ZXing.HybridBinarizer(src));
     const res=reader.decode(bmp);
     return {code:res.getText(), format:String(res.getBarcodeFormat())};
   }catch(e){ return null; }
 }
 function grabVariant(mode){
   const vw=video.videoWidth, vh=video.videoHeight; if(!vw) return null;
-  let sx=0,sy=0,sw=vw,sh=vh,angle=0;
+  let sx=0,sy=0,sw=vw,sh=vh,angle=0,zoomCrop=false;
+  if(mode==="center60"){ sw=vw*0.60; sx=vw*0.20; sy=vh*0.28; sh=vh*0.44; zoomCrop=true; }
+  if(mode==="center45"){ sw=vw*0.45; sx=vw*0.275; sy=vh*0.30; sh=vh*0.40; zoomCrop=true; }
+  if(mode==="center75"){ sw=vw*0.75; sx=vw*0.125; sy=vh*0.26; sh=vh*0.48; zoomCrop=true; }
   if(mode==="strip"){ sy=vh*0.30; sh=vh*0.40; }
   if(mode==="stripUp"){ sy=vh*0.12; sh=vh*0.40; }
   if(mode==="stripDown"){ sy=vh*0.48; sh=vh*0.40; }
   if(mode==="rot18") angle=18; if(mode==="rot-18") angle=-18;
   if(mode==="rot30") angle=30; if(mode==="rot-30") angle=-30;
-  const scale=Math.min(1,1600/sw);
+  // 中心裁切放大到1600宽（小标签条纹放大后更易解）；全帧/条带只缩小不放大
+  const scale=zoomCrop?Math.min(2.6,1600/sw):Math.min(1,1600/sw);
   canvas.width=Math.round(sw*scale); canvas.height=Math.round(sh*scale);
-  const ctx=canvas.getContext("2d");
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high";
   if(angle){
     const rad=angle*Math.PI/180;
     canvas.width=Math.round((sw*Math.abs(Math.cos(rad))+sh*Math.abs(Math.sin(rad)))*scale);
@@ -289,21 +305,21 @@ function grabVariant(mode){
   }
   return canvas;
 }
-const MODES=["strip","full","stripUp","strip","stripDown","full","rot18","rot-18","strip","rot30","rot-30","full"];
+const MODES=["center60","strip","center45","full","center75","stripUp","center60","stripDown","rot18","center45","rot-18","full","center60","rot30","rot-30","strip"];
 function scanLoop(){
   if(!scanning) return;
   const mode=MODES[round++%MODES.length];
   const cnv=grabVariant(mode);
   const hit=cnv&&decodeCanvas(cnv);
   if(hit&&hit.code){ onScanned(hit.code,hit.format); return; }
-  decodeTimer=setTimeout(scanLoop, mode.startsWith("rot")?60:120);
+  decodeTimer=setTimeout(scanLoop, mode.startsWith("rot")?50:90);
 }
 async function startScan(){
   if(scanning){ stopScan(); return; }
   if(!window.ZXing){ toast("扫码库没加载出来，先用拍照识别或手动输入"); return; }
   reader=makeReader();
   const tries=[
-    {video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false},
+    {video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false},
     {video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false},
     {video:{facingMode:"environment"},audio:false},
     {video:true,audio:false}
@@ -322,18 +338,51 @@ async function startScan(){
   scanning=true; round=0;
   $("scanPlaceholder").style.display="none";
   $("scanBtn").textContent="停止扫码"; $("scanBtn").className="btn danger";
-  $("scanHint").textContent="条码横平放进橙色长条框，保持稳定";
+  $("scanHint").textContent="靠近些，让条码占满橙色框宽，横平保持稳定";
   const track=stream.getVideoTracks()[0];
   try{
     const caps=track.getCapabilities?track.getCapabilities():{};
     if(caps.torch) $("torchBtn").style.display="block";
-    if(caps.focusMode&&caps.focusMode.includes("continuous"))
-      track.applyConstraints({advanced:[{focusMode:"continuous"}]}).catch(()=>{});
+    // 连续对焦/曝光/白平衡逐项尝试，单项不支持不影响其他
+    const adv=[];
+    if(caps.focusMode&&caps.focusMode.includes("continuous")) adv.push({focusMode:"continuous"});
+    if(caps.exposureMode&&caps.exposureMode.includes("continuous")) adv.push({exposureMode:"continuous"});
+    if(caps.whiteBalanceMode&&caps.whiteBalanceMode.includes("continuous")) adv.push({whiteBalanceMode:"continuous"});
+    for(const a of adv) track.applyConstraints({advanced:[a]}).catch(()=>{});
+    setupZoom(track,caps);
   }catch(e){}
   scanLoop();
 }
+let zoomTrack=null;
+function setupZoom(track,caps){
+  const bar=$("zoomBar"), range=$("zoomRange");
+  zoomTrack=null; bar.style.display="none";
+  if(!caps||!caps.zoom) return;
+  const min=caps.zoom.min??1, max=Math.min(caps.zoom.max??1,8), step=caps.zoom.step||0.1;
+  if(!(max>min)) return;
+  zoomTrack=track;
+  range.min=min; range.max=max; range.step=step;
+  let cur=min;
+  try{ const st=track.getSettings?track.getSettings():{}; if(st.zoom) cur=st.zoom; }catch(e){}
+  // 小标签默认先放大一点，省得贴太近对不上焦
+  cur=Math.min(max,Math.max(min,Math.min(2,max)));
+  range.value=cur; $("zoomVal").textContent=Number(cur).toFixed(1)+"×";
+  bar.style.display="flex";
+  applyZoom(cur);
+}
+function applyZoom(v){
+  if(!zoomTrack) return;
+  const range=$("zoomRange");
+  v=Math.max(Number(range.min),Math.min(Number(range.max),v));
+  range.value=v; $("zoomVal").textContent=Number(v).toFixed(1)+"×";
+  zoomTrack.applyConstraints({advanced:[{zoom:v}]}).catch(()=>{});
+}
+$("zoomRange").oninput=e=>applyZoom(Number(e.target.value));
+$("zoomIn").onclick=()=>applyZoom(Number($("zoomRange").value)+0.5);
+$("zoomOut").onclick=()=>applyZoom(Number($("zoomRange").value)-0.5);
 function stopScan(){
   scanning=false; clearTimeout(decodeTimer);
+  zoomTrack=null; $("zoomBar").style.display="none";
   if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
   video.srcObject=null; torchOn=false; $("torchBtn").style.display="none";
   $("scanPlaceholder").style.display="flex";
