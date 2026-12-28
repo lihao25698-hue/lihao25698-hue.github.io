@@ -84,7 +84,7 @@ table.preview th{background:#232d38;position:sticky;top:0}
 <section class="view on" id="view-scan">
   <div class="scanbox">
     <video id="video" playsinline muted></video>
-    <div class="placeholder" id="scanPlaceholder"><div style="font-size:44px">▦</div><div>对准负载上的二维码或条形码扫码</div><div class="small">条码横平放进橙色框，靠近些让条码占满框宽</div></div>
+    <div class="placeholder" id="scanPlaceholder"><div style="font-size:44px">▦</div><div>对准负载上的二维码或条形码扫码</div><div class="small">条码横平放进橙色框，靠近些让条码占满框宽，标签倒着也能扫</div></div>
     <div class="frame"></div>
     <button id="torchBtn">⚡ 手电筒</button>
     <div id="zoomBar"><button id="zoomOut" aria-label="缩小">−</button><input type="range" id="zoomRange" step="0.1"><button id="zoomIn" aria-label="放大">+</button><span id="zoomVal">1.0×</span></div>
@@ -257,7 +257,7 @@ function gotoView(name){ document.querySelector('nav button[data-view="'+name+'"
 /* ---------- 扫码 ---------- */
 let stream=null, scanning=false, decodeTimer=null, torchOn=false, round=0;
 const video=$("video"), canvas=$("workCanvas");
-/* 误读防护：格式校验 + 同一编码双次确认（ZXing/Quagga互相印证也计数） */
+/* 误读防护：格式校验 + Quagga双次同码确认；ZXing自带校验位单次即确认 */
 function validCode(code){
   code=String(code||"").trim();
   if(code.length<6) return false;
@@ -266,9 +266,11 @@ function validCode(code){
   return true;
 }
 let candidate=null; // {code,count,at,format}
-function confirmHit(code,format){
+function confirmHit(code,format,engine){
   code=String(code||"").trim();
   if(!validCode(code)) return false;
+  // ZXing自带校验位，解出即确认；Quagga易误读，仍需双次同码
+  if(engine==="zxing"){ candidate=null; onScanned(code,format); return true; }
   const now=Date.now();
   if(candidate&&candidate.code===code&&now-candidate.at<=4000){
     candidate.count++; candidate.at=now;
@@ -317,6 +319,9 @@ function grabVariant(mode){
   if(mode==="strip"){ sy=vh*0.30; sh=vh*0.40; }
   if(mode==="stripUp"){ sy=vh*0.12; sh=vh*0.40; }
   if(mode==="stripDown"){ sy=vh*0.48; sh=vh*0.40; }
+  if(mode==="inv180"){ sw=vw*0.60; sx=vw*0.20; sy=vh*0.28; sh=vh*0.44; zoomCrop=true; angle=180; }
+  if(mode==="invFull"){ angle=180; }
+  if(mode==="invStrip"){ sy=vh*0.30; sh=vh*0.40; angle=180; }
   if(mode==="rot18") angle=18; if(mode==="rot-18") angle=-18;
   if(mode==="rot30") angle=30; if(mode==="rot-30") angle=-30;
   // 中心裁切放大到1600宽（小标签条纹放大后更易解）；全帧/条带只缩小不放大
@@ -335,10 +340,10 @@ function grabVariant(mode){
   }
   return canvas;
 }
-const MODES=["center60","strip","center45","full","center75","stripUp","center60","stripDown","rot18","center45","rot-18","full","center60","rot30","rot-30","strip"];
+const MODES=["center60","inv180","strip","center45","invFull","full","center75","inv180","stripUp","center60","invStrip","stripDown","rot18","center45","inv180","rot-18","full","center60","rot30","rot-30","strip"];
 /* Quagga2 专攻一维码（定位+扫描线，对密条码/糊标签比ZXing灵敏），与ZXing轮换：
    偶数步Quagga扫中心条带，奇数步ZXing（QR/旋转/二值化变体）。每步间隔160ms防主线程卡死。 */
-const QMODES=["center60","center45","strip","center75","full","center60"];
+const QMODES=["center60","inv180","center45","invStrip","strip","inv180","center75","invFull","full","center60"];
 let quaggaBusy=false, scanGen=0;
 function quaggaDecode(cnv,cb){
   if(!window.Quagga||!cnv||!cnv.width){ cb(null); return; }
@@ -354,11 +359,11 @@ function quaggaDecode(cnv,cb){
     },function(res){
       const cr=res&&res.codeResult;
       if(cr&&cr.code&&validCode(cr.code)){
-        // 误读过滤（收紧）：平均误差>=0.2或任一符号误差>0.4丢弃；无误差数据不采信
+        // 误读过滤：平均误差>=0.25或任一符号误差>0.4丢弃；无误差数据不采信
         const dc=(cr.decodedCodes||[]).filter(d=>typeof d.error==="number");
         const avg=dc.length?dc.reduce((a,d)=>a+d.error,0)/dc.length:1;
         const maxErr=dc.length?Math.max.apply(null,dc.map(d=>d.error)):1;
-        if(dc.length&&avg<0.2&&maxErr<=0.4){ cb({code:String(cr.code).trim(),format:String(cr.format||"CODE_128").toUpperCase()}); return; }
+        if(dc.length&&avg<0.25&&maxErr<=0.4){ cb({code:String(cr.code).trim(),format:String(cr.format||"CODE_128").toUpperCase()}); return; }
       }
       cb(null);
     });
@@ -374,7 +379,7 @@ function scanLoop(){
     quaggaDecode(cnv,function(hit){
       quaggaBusy=false;
       if(!scanning||gen!==scanGen) return;
-      if(hit&&hit.code&&confirmHit(hit.code,hit.format)) return;
+      if(hit&&hit.code&&confirmHit(hit.code,hit.format,"quagga")) return;
       decodeTimer=setTimeout(scanLoop,160);
     });
     return;
@@ -382,7 +387,7 @@ function scanLoop(){
   const mode=MODES[step%MODES.length];
   const cnv=grabVariant(mode);
   const hit=cnv&&decodeCanvas(cnv);
-  if(hit&&hit.code&&confirmHit(hit.code,hit.format)) return;
+  if(hit&&hit.code&&confirmHit(hit.code,hit.format,"zxing")) return;
   decodeTimer=setTimeout(scanLoop,160);
 }
 async function startScan(){
@@ -409,7 +414,7 @@ async function startScan(){
   scanning=true; round=0; candidate=null;
   $("scanPlaceholder").style.display="none";
   $("scanBtn").textContent="停止扫码"; $("scanBtn").className="btn danger";
-  $("scanHint").textContent="靠近些，让条码占满橙色框宽，横平保持稳定";
+  $("scanHint").textContent="靠近些，让条码占满橙色框宽，横平保持稳定，标签倒着也能扫";
   const track=stream.getVideoTracks()[0];
   try{
     const caps=track.getCapabilities?track.getCapabilities():{};
@@ -509,10 +514,8 @@ $("photoInput").onchange=e=>{
   const img=new Image();
   img.onload=()=>{
     URL.revokeObjectURL(img.src);
-    // 拍照同样双次确认：多角度ZXing命中两次同码才算；只中一次再用Quagga印证
-    const variants=[0,18,-18,30,-30,90];
-    const hits={};
-    let firstHit=null;
+    // 拍照：多角度ZXing（含180度倒置）命中即确认（自带校验位）；没中再用Quagga双次确认
+    const variants=[0,180,18,-18,30,-30,90];
     for(const angle of variants){
       const scale=Math.min(1,2000/img.naturalWidth);
       const w=img.naturalWidth*scale,h=img.naturalHeight*scale,rad=angle*Math.PI/180;
@@ -522,28 +525,32 @@ $("photoInput").onchange=e=>{
       ctx.translate(canvas.width/2,canvas.height/2); ctx.rotate(rad);
       ctx.drawImage(img,-w/2,-h/2,w,h);
       const hit=decodeCanvas(canvas);
-      if(hit&&hit.code&&validCode(hit.code)){
-        if(!firstHit) firstHit=hit;
-        hits[hit.code]=(hits[hit.code]||0)+1;
-        if(hits[hit.code]>=2){ onScanned(hit.code,hit.format); return; }
-      }
+      if(hit&&hit.code&&validCode(hit.code)){ onScanned(hit.code,hit.format); return; }
     }
     const scale2=Math.min(1,2000/img.naturalWidth);
     canvas.width=Math.round(img.naturalWidth*scale2); canvas.height=Math.round(img.naturalHeight*scale2);
     canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-    quaggaDecode(canvas,function(hit){
-      if(hit&&hit.code&&validCode(hit.code)){
-        if(firstHit&&firstHit.code===hit.code){ onScanned(hit.code,hit.format); return; }
-        // Quagga单独命中：换halfSample再解一次，同码才确认
-        round+=2;
-        quaggaDecode(canvas,function(hit2){
-          if(hit2&&hit2.code===hit.code){ onScanned(hit.code,hit.format); return; }
-          toast("只识别到一次，未能确认，靠近一点正对条码重拍，或手动输入");
-        });
-        return;
-      }
-      toast(firstHit?"只识别到一次，未能确认，靠近一点正对条码重拍，或手动输入":"照片里没识别到码，靠近一点正对条码再拍，或手动输入");
-    });
+    // Quagga兜底：正向、180度倒置各试，命中后换halfSample再解一次，同码才确认
+    const inv=document.createElement("canvas");
+    inv.width=canvas.width; inv.height=canvas.height;
+    const ictx=inv.getContext("2d");
+    ictx.translate(inv.width/2,inv.height/2); ictx.rotate(Math.PI);
+    ictx.drawImage(canvas,-inv.width/2,-inv.height/2);
+    const tries=[canvas,inv];
+    (function nextTry(i){
+      if(i>=tries.length){ toast("照片里没识别到码，靠近一点正对条码再拍，或手动输入"); return; }
+      quaggaDecode(tries[i],function(hit){
+        if(hit&&hit.code&&validCode(hit.code)){
+          round+=2;
+          quaggaDecode(tries[i],function(hit2){
+            if(hit2&&hit2.code===hit.code){ onScanned(hit.code,hit.format); return; }
+            nextTry(i+1);
+          });
+          return;
+        }
+        nextTry(i+1);
+      });
+    })(0);
   };
   img.onerror=()=>toast("照片打不开");
   img.src=URL.createObjectURL(f);
