@@ -74,11 +74,17 @@ table.preview th{background:#232d38;position:sticky;top:0}
 .empty{color:#9fb0bc;text-align:center;padding:34px 10px;font-size:15px;line-height:1.7}
 .duphead{font-weight:700;font-size:16px;margin-top:14px}
 .small{font-size:13px;color:#9fb0bc}
+
+#importBar{display:none;margin:10px 14px 0;padding:12px 14px;background:#2a2113;border:1px solid #b97a1e;border-radius:12px}
+#importBtn{width:100%;padding:13px;border:none;border-radius:10px;background:#f59e0b;color:#1a1206;font-size:16px;font-weight:700}
+#importBtn:disabled{opacity:.55}
+#importMsg{margin-top:8px;font-size:14px;color:#f3d9ae;line-height:1.6}
 </style>
 </head>
 <body>
 <header><h1>负载扫码台账</h1><span class="badge" id="modeBadge">连接中…</span></header>
 <div id="demoBanner">演示模式：还没接入云数据库，记录只存在这台手机里。填好 Supabase 配置后，大家扫的都会进同一个台账。</div>
+<div id="importBar"><button id="importBtn">导入旧记录37条</button><div id="importMsg">把空间里的37条旧记录迁到共用台账，保留原始扫码时间，已存在的自动跳过。</div></div>
 <main>
 <!-- 扫码 -->
 <section class="view on" id="view-scan">
@@ -246,6 +252,52 @@ async function loadRecords(){
   try{ records=await dbList(); }
   catch(e){ toast(e.message); records=records||[]; }
   renderRecords(); renderStats();
+}
+
+
+/* ---------- 一次性旧记录导入（?import=37） ---------- */
+const OLD_RECORDS = [{"code":"BIAD1601248662","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-27T19:31:24+08:00"},{"code":"750460A181200083","brand":"冠佳","load_name":"750","status":"待维修","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-27T19:35:48+08:00"},{"code":"BIDA1501225002","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-27T19:36:04+08:00"},{"code":"BIDA150123C015","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-27T19:36:16+08:00"},{"code":"BIDA1501229656","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-27T19:36:27+08:00"},{"code":"BIDA150122A067","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-27T19:36:35+08:00"},{"code":"BIDA1501225033","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-27T19:36:43+08:00"},{"code":"BIAD160122B024","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-27T19:37:26+08:00"},{"code":"GJAD330012020120064","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-27T19:37:41+08:00"},{"code":"BIAD1601248661","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-27T19:37:53+08:00"},{"code":"BIAD1601229306","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-27T19:38:13+08:00"},{"code":"BIAD160122A882","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:00:46+08:00"},{"code":"BIAD160123B008","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:01:00+08:00"},{"code":"BIAD1601248541","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:04:09+08:00"},{"code":"BIAD1601248558","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:04:15+08:00"},{"code":"BIAD1601248351","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:04:21+08:00"},{"code":"BIAD160122A982","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:04:33+08:00"},{"code":"BIAD1601225516","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:04:41+08:00"},{"code":"BIAD1601248692","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:04:59+08:00"},{"code":"BIDA1501257025","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:05:08+08:00"},{"code":"BIAD1601248403","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:05:31+08:00"},{"code":"BIAD1601248601","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:05:39+08:00"},{"code":"BIAD1601248435","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:05:55+08:00"},{"code":"BIAD160121C572","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:06:05+08:00"},{"code":"BIAD1601225157","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:06:17+08:00"},{"code":"BIAD1601225637","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:06:49+08:00"},{"code":"BIDA1501256330","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:07:01+08:00"},{"code":"BIDA1501233002","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:07:10+08:00"},{"code":"RMDA150124B007","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:07:18+08:00"},{"code":"BIDA1501225045","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:07:25+08:00"},{"code":"RMDA150122C001","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:07:30+08:00"},{"code":"BIDA1501223102","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:07:36+08:00"},{"code":"BIDA1501258025","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:07:42+08:00"},{"code":"BIDA150122B036","brand":"冠佳","load_name":"750","status":"闲置","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:07:49+08:00"},{"code":"RMDA1501269005","brand":"冠佳","load_name":"750","status":"待维修","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:08:03+08:00"},{"code":"BIAD160121A023","brand":"冠佳","load_name":"3300","status":"待维修","note":"","code_format":"条形码 CODE_128","created_at":"2026-12-28T13:08:18+08:00"},{"code":"D6B","brand":"冠佳","load_name":"3300","status":"闲置","note":"","code_format":"条形码 CODABAR","created_at":"2026-12-28T05:05:44.745Z"}];
+function importKey(r){ const t=new Date(r.created_at).getTime(); return r.code+"|"+(isNaN(t)?r.created_at:t); }
+function setupImport(){
+  if(new URLSearchParams(location.search).get("import")!=="37") return;
+  $("importBar").style.display="block";
+  $("importBtn").onclick=runImport;
+}
+async function runImport(){
+  const btn=$("importBtn"), msg=$("importMsg");
+  if(!configured){ msg.textContent="还没接入云数据库，无法导入。"; return; }
+  btn.disabled=true; btn.textContent="导入中…";
+  let existing;
+  try{ existing=await dbList(); }
+  catch(e){ msg.textContent="读取现有记录失败："+e.message+"，请检查网络后重试。"; btn.disabled=false; btn.textContent="导入旧记录37条"; return; }
+  const seen=new Set(existing.map(importKey));
+  const todo=OLD_RECORDS.filter(r=>!seen.has(importKey(r)));
+  const skipped=OLD_RECORDS.length-todo.length;
+  let ok=0, fail=0;
+  if(todo.length){
+    try{
+      const r=await fetch(SUPABASE_URL+"/rest/v1/"+TABLE,
+        {method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+         body:JSON.stringify(todo)});
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      ok=todo.length;
+    }catch(e){
+      // 批量失败时逐条重试，数清成功/失败
+      for(const rec of todo){
+        try{
+          const r=await fetch(SUPABASE_URL+"/rest/v1/"+TABLE,
+            {method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+             body:JSON.stringify(rec)});
+          if(r.ok) ok++; else fail++;
+        }catch(e2){ fail++; }
+        msg.textContent="导入中…成功 "+ok+"，失败 "+fail;
+      }
+    }
+  }
+  btn.style.display="none";
+  msg.textContent="导入完成：成功 "+ok+" 条，跳过已存在 "+skipped+" 条，失败 "+fail+" 条。"+(fail?"刷新页面可重试，重复的会自动跳过。":"");
+  toast("导入完成：成功"+ok+" 跳过"+skipped+" 失败"+fail);
+  loadRecords();
 }
 
 /* ---------- 导航 ---------- */
@@ -843,6 +895,7 @@ $("genDupBtn").onclick=()=>generateExcel("dup");
   if(configured){ badge.textContent="云台账 · 大家共用"; }
   else{ badge.textContent="演示模式"; badge.classList.add("demo"); $("demoBanner").style.display="block"; }
   renderFilterChips();
+  setupImport();
   loadRecords();
 })();
 </script>
